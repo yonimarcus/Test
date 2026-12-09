@@ -174,13 +174,18 @@ function rebuild(){
  modes=Object.entries(S.modes).map(([id,d])=>({id,t:num(d.t),night:!!d.night})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
  renderAll();
 }
+const why=e=>{const c=e&&e.code;return c==='invalid_argument'||c==='not_granted'?' Your access may be view-only: ask for Contributor or Editor access.':c==='quota_exceeded'?' The log is full.':' Check your connection and try again.'+(c?' ('+c+')':'')};
 async function put(col,id,data){
+ data=Object.fromEntries(Object.entries(data).filter(([k,v])=>v!=null));
  if(local){S[col][id]=data;saveLocal();rebuild();return}
- try{await db.collection(col).doc(id).set(data)}catch(e){toast('Could not save. Check your connection and try again.',false)}
+ const ref=db.collection(col).doc(id);
+ try{await ref.set(data)}catch(e){
+  if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,400+Math.random()*600));try{await ref.set(data);return}catch(e2){e=e2}}
+  toast('Could not save.'+why(e),false)}
 }
 async function del(col,id){
  if(local){delete S[col][id];saveLocal();rebuild();return}
- try{await db.collection(col).doc(id).delete()}catch(e){toast('Could not delete. Try again.',false)}
+ try{await db.collection(col).doc(id).delete()}catch(e){toast('Could not delete.'+why(e),false)}
 }
 function saveLocal(){try{localStorage.setItem('feedlog',JSON.stringify(S))}catch(e){}}
 function goLocal(){
