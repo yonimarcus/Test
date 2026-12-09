@@ -262,7 +262,7 @@ function nextEstimate(){
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function tick(){
  const now=Date.now(),d=new Date(now);
- $('clk').textContent=hm(now);$('date').textContent=DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();
+ $('clk').textContent=hm(now);const dn=d.getDate(),sfx=dn%10===1&&dn!==11?'st':dn%10===2&&dn!==12?'nd':dn%10===3&&dn!==13?'rd':'th';$('date').textContent=MON[d.getMonth()].slice(0,3)+' '+dn+sfx;
  if(!ready)return;
  const f=last(),ph=phase(),disc=$('disc'),w=wakeLatest(),sl=w?w.sleep:f&&f.sleep;
  const P={none:['Ready','–','Tap Start feed when the baby wakes','var(--line)'],
@@ -386,7 +386,7 @@ function drawLog(){
  const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d})),...wakes.map(w=>({t:w.t,w}))].sort((a,b)=>b.t-a.t).slice(0,300);
  if(!items.length){$('logList').innerHTML='<p class="lead">Nothing logged yet. Feeds and diapers appear here, newest first.</p>';return}
  let o='',cur='';
- for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+'</div>'}
+ for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+'</div>'}
   if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(f.end-f.start):'Feeding now')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
   else if(it.w){const w=it.w;o+='<div class="row"><span class="t">'+hm(w.t)+(w.sleep?'–'+hm(w.sleep):'')+'</span><span class="m">Woke, no feed'+(w.sleep?'. Back to sleep after '+durS(w.sleep-w.t):'. Awake now')+'</span><button data-xw="'+esc(w.id)+'">Delete</button></div>'}
   else{const d=it.d;o+='<div class="row"><span class="t">'+hm(d.t)+'</span><span class="m">'+(d.wet&&d.dirty?'Wet and dirty diaper':d.wet?'Wet diaper':'Dirty diaper')+'</span><button data-xd="'+esc(d.id)+'">Delete</button></div>'}}
