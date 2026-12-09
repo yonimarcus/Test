@@ -47,9 +47,9 @@ nav a.on{background:var(--ink);color:var(--bg)}
 @keyframes p{50%{box-shadow:0 0 0 18px var(--glow),0 20px 60px -20px var(--c)}}
 @media(prefers-reduced-motion:reduce){.disc.pulse{animation:none}body{transition:none}}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto}
-.acts button{min-height:136px;font-size:24px;border-radius:20px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:8px}
+.acts button{min-height:0;font-size:24px;border-radius:20px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:14px 8px}
 .acts button small{font-weight:700;font-size:14px;opacity:.85}
-.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}.b-wake{background:var(--wake);grid-column:1/-1;min-height:64px!important;font-size:20px!important}
+.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}.b-wake{background:var(--wake);grid-column:1/-1;font-size:20px!important;padding:12px 8px!important}
 html.night .acts button{color:#0e0a14}
 .acts button.next{box-shadow:0 0 0 4px var(--bg),0 0 0 7px currentColor}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
@@ -61,6 +61,9 @@ html.night .acts button{color:#0e0a14}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;font-weight:700;max-width:92vw;z-index:9}
 .toast button{background:var(--bg);color:var(--ink);padding:0 14px;min-height:36px}
 .hide{display:none!important}
+.urow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mute);min-height:36px}
+#undoL{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#undoBtn{min-height:34px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;flex:none}
 h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:22px 0 4px;text-wrap:balance}
 h4{margin:0 0 8px;font-size:17px}
 .lead{color:var(--mute);margin:0 0 6px;max-width:70ch}
@@ -88,7 +91,7 @@ dialog label{display:block;font-weight:700;font-size:14px;margin-top:10px}
 dialog input{width:100%;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--feed)!important;color:#fff;border:0!important}
 .err{color:var(--feed);font-size:14px;min-height:1.2em}
-@media(max-width:520px){.acts button{min-height:124px;font-size:21px}.acts{gap:8px}nav a{padding:8px 11px}.mode{padding:0 12px}}
+@media(max-width:520px){.acts button{font-size:21px}.acts{gap:8px}nav a{padding:8px 11px}.mode{padding:0 12px}}
 .ss{display:none}@media(max-width:420px){.hs{display:none}.ss{display:inline}}
 @media(max-width:520px){.row .t{min-width:0}}
 </style>
@@ -99,6 +102,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
  <button class="mode" id="modeBtn" disabled>Start night</button>
  <nav aria-label="Views"><a href="#now" id="t-now">Now</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#log" id="t-log">Log</a></nav>
 </header>
+<div class="urow"><span id="undoL"></span><button id="undoBtn" disabled>Undo</button></div>
 <p class="note" id="conn">Connecting to the shared log…</p>
 
 <section id="v-now">
@@ -152,7 +156,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
  <p class="err" id="fErr"></p>
  <div class="tool"><button type="button" id="fCancel">Cancel</button><button class="primary" id="fSave">Save</button></div>
 </form></dialog>
-<div class="toast hide" id="toast"><span id="toastT"></span><button id="undo">Undo</button></div>
+<div class="toast hide" id="toast"><span id="toastT"></span></div>
 
 <script>
 {
@@ -297,8 +301,10 @@ function renderAll(){
 
 /* ---------- actions + undo ---------- */
 let undoFn=null,toastT=0;
-function toast(msg,canUndo){$('toastT').textContent=msg;$('undo').classList.toggle('hide',!canUndo);$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),6000)}
-$('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.add('hide')};
+function toast(msg,canUndo){ // undoable actions only update the small Undo button; errors still pop up
+ if(canUndo){$('undoL').textContent='Last: '+msg;$('undoBtn').disabled=!undoFn;return}
+ $('toastT').textContent=msg;$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),6000)}
+$('undoBtn').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('undoBtn').disabled=true;$('undoL').textContent='Undone'};
 const raw=f=>({start:f.start,end:f.end,sleep:f.sleep});
 function change(f,patch,msg){const before=raw(f);put('feeds',f.id,{...before,...patch});undoFn=()=>put('feeds',f.id,before);toast(msg,true)}
 $('disc').onclick=()=>{const ph=phase();if(ph==='awake')return $('bStart').onclick();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
@@ -311,7 +317,7 @@ $('bSleep').onclick=()=>{const w=wakeLatest();if(w&&!w.sleep){const t=Date.now()
  const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
 const addDiaper=(wet,dirty)=>{const id=uid();put('diapers',id,{t:Date.now(),wet,dirty});undoFn=()=>del('diapers',id);toast((wet?'Wet':'Dirty')+' diaper logged',true)};
 $('dWet').onclick=()=>addDiaper(true,false);$('dDirty').onclick=()=>addDiaper(false,true);
-$('modeBtn').onclick=()=>{const id=uid(),n=!isNight();put('modes',id,{t:Date.now(),night:n});undoFn=()=>del('modes',id);toast(n?'Night started. Night feeds are counted from now':'Day started',true)};
+$('modeBtn').onclick=()=>{const id=uid(),n=!isNight();put('modes',id,{t:Date.now(),night:n});undoFn=()=>del('modes',id);toast(n?'Night started':'Day started',true)};
 
 /* ---------- dashboard ---------- */
 function drawDash(){
