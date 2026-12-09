@@ -25,28 +25,30 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sleep);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default}
 .wrap{max-width:1100px;margin:0 auto;padding:12px max(4vw,14px) 40px}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+header{display:flex;align-items:center;gap:8px;justify-content:space-between}
 nav{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;border:1px solid var(--line)}
 nav a{color:var(--mute);text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:700;min-height:40px;display:flex;align-items:center}
 nav a.on{background:var(--ink);color:var(--bg)}
 .mode{background:var(--card);border:1px solid var(--line);padding:0 16px;border-radius:999px;font-weight:700;display:flex;gap:8px;align-items:center}
-.mode svg{width:18px;height:18px}
+.mode svg{width:18px;height:18px;flex:none}.mode{white-space:nowrap}
 .note{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
 .clock{text-align:center;margin:18px 0 6px}
 .clock b{display:block;font-size:clamp(52px,14vw,84px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .clock span{color:var(--mute);font-weight:600}
-.disc{width:min(78vw,300px);aspect-ratio:1;margin:18px auto;border-radius:50%;display:grid;place-content:center;text-align:center;
+.disc{width:min(62vw,236px);aspect-ratio:1;margin:14px auto 20px;padding:0;color:inherit;font:inherit;border-radius:50%;display:grid;place-content:center;text-align:center;
  background:radial-gradient(circle at 50% 40%,var(--card) 0 55%,var(--glow) 100%);box-shadow:0 0 0 10px var(--glow),0 20px 60px -20px var(--c,var(--feed));
  border:3px solid var(--c,var(--line));transition:border-color .4s,box-shadow .4s}
 .disc .ph{font-weight:800;color:var(--c,var(--mute));font-size:18px}
-.disc .big{font-size:clamp(40px,12vw,56px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
-.disc .sub{color:var(--mute);font-size:14px;max-width:200px;margin:4px auto 0}
+.disc .big{font-size:clamp(34px,10vw,46px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.disc .sub{color:var(--mute);font-size:13px;max-width:170px;margin:2px auto 0;line-height:1.3}
+.disc .hint{font-size:13px;font-weight:800;color:var(--c,var(--mute));margin-top:6px}
+.disc:active{transform:scale(.97)}
 .disc.pulse{animation:p 2.4s ease-in-out infinite}
 @keyframes p{50%{box-shadow:0 0 0 18px var(--glow),0 20px 60px -20px var(--c)}}
 @media(prefers-reduced-motion:reduce){.disc.pulse{animation:none}body{transition:none}}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px;margin:0 auto}
-.acts button{min-height:92px;font-size:18px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:8px}
-.acts button small{font-weight:600;font-size:12px;opacity:.85}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto}
+.acts button{min-height:136px;font-size:24px;border-radius:20px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:8px}
+.acts button small{font-weight:700;font-size:14px;opacity:.85}
 .b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}
 html.night .acts button{color:#0e0a14}
 .acts button.next{box-shadow:0 0 0 4px var(--bg),0 0 0 7px currentColor}
@@ -86,20 +88,22 @@ dialog label{display:block;font-weight:700;font-size:14px;margin-top:10px}
 dialog input{width:100%;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--feed)!important;color:#fff;border:0!important}
 .err{color:var(--feed);font-size:14px;min-height:1.2em}
-@media(max-width:520px){.acts button{min-height:84px;font-size:16px}.row .t{min-width:0}}
+@media(max-width:520px){.acts button{min-height:124px;font-size:21px}.acts{gap:8px}nav a{padding:8px 11px}.mode{padding:0 12px}}
+.ss{display:none}@media(max-width:420px){.hs{display:none}.ss{display:inline}}
+@media(max-width:520px){.row .t{min-width:0}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
- <nav aria-label="Views"><a href="#now" id="t-now">Now</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#log" id="t-log">Log</a></nav>
  <button class="mode" id="modeBtn" disabled>Start night</button>
+ <nav aria-label="Views"><a href="#now" id="t-now">Now</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#log" id="t-log">Log</a></nav>
 </header>
 <p class="note" id="conn">Connecting to the shared log…</p>
 
 <section id="v-now">
  <div class="clock"><b id="clk">--:--</b><span id="date"></span></div>
- <div class="disc" id="disc"><div class="ph" id="ph">Ready</div><div class="big" id="big">–</div><div class="sub" id="sub"></div></div>
+ <button class="disc" id="disc" disabled aria-label="Go to the next step"><div class="ph" id="ph">Ready</div><div class="big" id="big">–</div><div class="sub" id="sub"></div><div class="hint" id="hint"></div></button>
  <div class="acts">
   <button class="b-feed" id="bStart" disabled>Start feed<small id="sStart"></small></button>
   <button class="b-end" id="bEnd" disabled>End feed<small>burping / settling</small></button>
@@ -109,7 +113,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
   <div class="card"><h3>Since last feed started</h3><div class="v" id="kGap">–</div><div class="s" id="kGapS">start to start</div></div>
   <div class="card"><h3 id="kSleepH">Sleep</h3><div class="v" id="kSleep">–</div><div class="s" id="kSleepS">from back to sleep to next feed</div></div>
   <div class="card"><h3>Next feed likely</h3><div class="v" id="kNext">–</div><div class="s" id="kNextS">needs a few feeds first</div></div>
-  <div class="card"><h3 id="kNightH">Tonight</h3><div class="v" id="kNight">–</div><div class="s" id="kNightS">tap Start night at bedtime</div></div>
+  <div class="card"><h3 id="kNightH">Tonight</h3><div class="v" id="kNight">–</div><div class="s" id="kNightS">starts at 23:59 if not tapped</div></div>
   <div class="card"><h3>Last 24 hours</h3><div class="v" id="k24">–</div><div class="s" id="k24S"></div></div>
   <div class="card"><h3>Diapers, last 24h</h3><div class="s" id="kDia">none yet</div>
    <div class="dia"><button id="dWet" disabled>+ Wet</button><button id="dDirty" disabled>+ Dirty</button></div></div>
@@ -213,11 +217,18 @@ function setReady(){ready=true;for(const b of ['modeBtn','dWet','dDirty','addFee
 /* ---------- derived ---------- */
 const last=()=>feeds[feeds.length-1];
 function phase(){const f=last();if(!f)return 'none';if(!f.end)return 'feeding';if(!f.sleep)return 'settling';return 'asleep'}
-const isNight=()=>{const m=modes[modes.length-1];return !!(m&&m.night)};
-function nights(){ // [{from,to}] periods
- const out=[];let open=null;
- for(const m of modes){if(m.night&&open==null)open=m.t;else if(!m.night&&open!=null){out.push({from:open,to:m.t});open=null}}
- if(open!=null)out.push({from:open,to:null});return out;
+function effModes(){ // manual taps, plus automatic Start night at 23:59 and Start day at 08:00 when nobody tapped
+ const now=Date.now(),bs=[],d0=new Date(now-61*D);d0.setHours(0,0,0,0);
+ for(let d=new Date(d0);+d<=now;d.setDate(d.getDate()+1)){bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0),night:false,auto:true});bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59),night:true,auto:true})}
+ const ev=[...modes,...bs.filter(b=>b.t<=now)].sort((a,b)=>a.t-b.t||(a.auto?1:-1)),out=[];let night=false;
+ for(const e of ev){if(e.auto){if(e.night!==night){out.push(e);night=e.night}}else{out.push(e);night=e.night}}
+ return out;
+}
+const isNight=()=>{const m=effModes().pop();return !!(m&&m.night)};
+function nights(){ // [{from,to,auto}] periods
+ const out=[];let open=null,auto=false;
+ for(const m of effModes()){if(m.night&&open==null){open=m.t;auto=!!m.auto}else if(!m.night&&open!=null){out.push({from:open,to:m.t,auto});open=null}}
+ if(open!=null)out.push({from:open,to:null,auto});return out;
 }
 const inNight=(t,ns)=>ns.some(n=>t>=n.from&&t<(n.to??Infinity));
 function intervals(){const a=[];for(let i=1;i<feeds.length;i++)a.push({t:feeds[i].start,v:feeds[i].start-feeds[i-1].start});return a}
@@ -248,6 +259,8 @@ function tick(){
   settling:['Settling',dur(f&&now-f.end),f?'feed lasted '+durS(f.end-f.start)+'. Burping and back to sleep':'','var(--settle)'],
   asleep:['Asleep',dur(f&&now-f.sleep),f?'since '+hm(f.sleep)+'. Last feed '+durS(f.end-f.start):'','var(--sleep)']}[ph];
  $('ph').textContent=P[0];$('big').textContent=P[1];$('sub').textContent=P[2];disc.style.setProperty('--c',P[3]);disc.classList.toggle('pulse',ph==='feeding');
+ const hint={none:'Tap to start feed',asleep:'Tap to start feed',feeding:'Tap to end feed',settling:'Tap: back to sleep'}[ph];$('hint').textContent=hint;disc.setAttribute('aria-label',hint);disc.disabled=false;
+ if(isNight()!==document.documentElement.classList.contains('night'))renderAll();
  $('bStart').disabled=ph==='feeding';$('bEnd').disabled=ph!=='feeding';$('bSleep').disabled=ph!=='settling';
  $('bStart').classList.toggle('next',ph==='asleep'||ph==='none');$('bEnd').classList.toggle('next',ph==='feeding');$('bSleep').classList.toggle('next',ph==='settling');
  $('sStart').textContent=ph==='settling'?'next feed (skips sleep)':'';
@@ -258,7 +271,7 @@ function tick(){
  if(nx){$('kNext').textContent=hm(nx);const dd=nx-now;$('kNextS').textContent=ph==='feeding'?'feeding now':dd>0?'in about '+durS(dd):durS(-dd)+' past the usual gap'}
  const ns=nights(),cur=ns[ns.length-1];
  if(cur){const live=cur.to==null;$('kNightH').textContent=live?'Tonight':'Last night';$('kNight').textContent=feeds.filter(x=>x.start>=cur.from&&x.start<(cur.to??Infinity)).length+' feeds';
-  $('kNightS').textContent=live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to)}
+  $('kNightS').textContent=(live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to))+(cur.auto?' (auto)':'')}
  const s=stats(now-D,now,now),p=stats(now-2*D,now-D,now);
  $('k24').textContent=s.n+' feeds';$('k24S').textContent='day before: '+p.n+(s.len?'. Avg '+durS(s.len)+' each':'');
  const ld=diapers[diapers.length-1];
@@ -270,7 +283,7 @@ function renderAll(){
  const night=isNight();document.documentElement.classList.toggle('night',night);
  const sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
  const moon='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
- $('modeBtn').innerHTML=night?sun+'Start day':moon+'Start night';
+ $('modeBtn').innerHTML=night?sun+'<span class="hs">Start day</span><span class="ss">Day</span>':moon+'<span class="hs">Start night</span><span class="ss">Night</span>';$('modeBtn').title='Switches automatically at 23:59 and 08:00 if not pressed';
  tick();if(view==='dashboard')drawDash();if(view==='log')drawLog();
 }
 
@@ -280,6 +293,7 @@ function toast(msg,canUndo){$('toastT').textContent=msg;$('undo').classList.togg
 $('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.add('hide')};
 const raw=f=>({start:f.start,end:f.end,sleep:f.sleep});
 function change(f,patch,msg){const before=raw(f);put('feeds',f.id,{...before,...patch});undoFn=()=>put('feeds',f.id,before);toast(msg,true)}
+$('disc').onclick=()=>{const ph=phase();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
 $('bStart').onclick=()=>{const id=uid(),t=Date.now();put('feeds',id,{start:t,end:null,sleep:null});undoFn=()=>del('feeds',id);toast('Feed started at '+hm(t),true)};
 $('bEnd').onclick=()=>{const f=last();if(f&&!f.end)change(f,{end:Date.now()},'Feed ended after '+durS(Date.now()-f.start))};
 $('bSleep').onclick=()=>{const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
