@@ -62,6 +62,7 @@ html.night .acts button{color:#0e0a14}
 .toast button{background:var(--bg);color:var(--ink);padding:0 14px;min-height:36px}
 .hide{display:none!important}
 .urow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mute);min-height:36px}
+#clk{margin-right:auto;font-size:clamp(28px,8vw,36px);font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
 #undoL{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #undoBtn{min-height:34px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;flex:none}
 h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:22px 0 4px;text-wrap:balance}
@@ -102,11 +103,10 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
  <button class="mode" id="modeBtn" disabled>Start night</button>
  <nav aria-label="Views"><a href="#now" id="t-now">Now</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#log" id="t-log">Log</a></nav>
 </header>
-<div class="urow"><span id="undoL"></span><button id="undoBtn" disabled>Undo</button></div>
+<div class="urow"><b id="clk">--:--</b><span id="undoL"></span><button id="undoBtn" disabled>Undo</button></div>
 <p class="note" id="conn">Connecting to the shared log…</p>
 
 <section id="v-now">
- <div class="clock"><b id="clk">--:--</b><span id="date"></span></div>
  <button class="disc" id="disc" disabled aria-label="Go to the next step"><div class="ph" id="ph">Ready</div><div class="big" id="big">–</div><div class="sub" id="sub"></div><div class="hint" id="hint"></div></button>
  <div class="acts">
   <button class="b-feed" id="bStart" disabled>Start feed<small id="sStart"></small></button>
@@ -262,7 +262,7 @@ function nextEstimate(){
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function tick(){
  const now=Date.now(),d=new Date(now);
- $('clk').textContent=hm(now);const dn=d.getDate(),sfx=dn%10===1&&dn!==11?'st':dn%10===2&&dn!==12?'nd':dn%10===3&&dn!==13?'rd':'th';$('date').textContent=MON[d.getMonth()].slice(0,3)+' '+dn+sfx;
+ $('clk').textContent=hm(now);
  if(!ready)return;
  const f=last(),ph=phase(),disc=$('disc'),w=wakeLatest(),sl=w?w.sleep:f&&f.sleep;
  const P={none:['Ready','–','Tap Start feed when the baby wakes','var(--line)'],
