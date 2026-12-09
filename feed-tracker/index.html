@@ -16,9 +16,9 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f2fb,#15101d);--card:light-dark(#ffffff,#1f1829);--ink:light-dark(#231a33,#ece6f6);--mute:light-dark(#6d6380,#a99fbb);
 --line:light-dark(#e6e0f0,#30283c);--feed:light-dark(#e2476f,#ff7f9c);--settle:light-dark(#d98a1c,#f2b25c);--sleep:light-dark(#4a6fe3,#8aa4ff);
---glow:light-dark(#fde7ee,#3a1f30)}
+--glow:light-dark(#fde7ee,#3a1f30);--wake:light-dark(#22917f,#5fc4b2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-html.night,html.night[data-theme]{color-scheme:dark;--bg:#0e0a14;--card:#17111f;--ink:#c9bdd6;--mute:#7e7290;--line:#261d31;--feed:#c4566f;--settle:#b98a45;--sleep:#6a7fc4;--glow:#2a1522}
+html.night,html.night[data-theme]{color-scheme:dark;--bg:#0e0a14;--card:#17111f;--ink:#c9bdd6;--mute:#7e7290;--line:#261d31;--feed:#c4566f;--settle:#b98a45;--sleep:#6a7fc4;--glow:#2a1522;--wake:#4a9488}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
 button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
@@ -35,13 +35,13 @@ nav a.on{background:var(--ink);color:var(--bg)}
 .clock{text-align:center;margin:18px 0 6px}
 .clock b{display:block;font-size:clamp(52px,14vw,84px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .clock span{color:var(--mute);font-weight:600}
-.disc{width:min(62vw,236px);aspect-ratio:1;margin:14px auto 20px;padding:0;color:inherit;font:inherit;border-radius:50%;display:grid;place-content:center;text-align:center;
+.disc{width:min(68vw,256px);aspect-ratio:1;margin:14px auto 20px;padding:0;color:inherit;font:inherit;border-radius:50%;display:grid;place-content:center;text-align:center;
  background:radial-gradient(circle at 50% 40%,var(--card) 0 55%,var(--glow) 100%);box-shadow:0 0 0 10px var(--glow),0 20px 60px -20px var(--c,var(--feed));
  border:3px solid var(--c,var(--line));transition:border-color .4s,box-shadow .4s}
-.disc .ph{font-weight:800;color:var(--c,var(--mute));font-size:18px}
-.disc .big{font-size:clamp(34px,10vw,46px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
-.disc .sub{color:var(--mute);font-size:13px;max-width:170px;margin:2px auto 0;line-height:1.3}
-.disc .hint{font-size:13px;font-weight:800;color:var(--c,var(--mute));margin-top:6px}
+.disc .ph{font-weight:800;color:var(--c,var(--mute));font-size:24px;line-height:1.1}
+.disc .big{font-size:clamp(48px,14vw,62px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.disc .sub{color:var(--mute);font-size:15px;max-width:200px;margin:2px auto 0;line-height:1.3}
+.disc .hint{font-size:16px;font-weight:800;color:var(--c,var(--mute));margin-top:6px}
 .disc:active{transform:scale(.97)}
 .disc.pulse{animation:p 2.4s ease-in-out infinite}
 @keyframes p{50%{box-shadow:0 0 0 18px var(--glow),0 20px 60px -20px var(--c)}}
@@ -49,7 +49,7 @@ nav a.on{background:var(--ink);color:var(--bg)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto}
 .acts button{min-height:136px;font-size:24px;border-radius:20px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:8px}
 .acts button small{font-weight:700;font-size:14px;opacity:.85}
-.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}
+.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}.b-wake{background:var(--wake);grid-column:1/-1;min-height:64px!important;font-size:20px!important}
 html.night .acts button{color:#0e0a14}
 .acts button.next{box-shadow:0 0 0 4px var(--bg),0 0 0 7px currentColor}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
@@ -108,6 +108,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
   <button class="b-feed" id="bStart" disabled>Start feed<small id="sStart"></small></button>
   <button class="b-end" id="bEnd" disabled>End feed<small>burping / settling</small></button>
   <button class="b-sleep" id="bSleep" disabled>Back to sleep<small>baby is down</small></button>
+  <button class="b-wake" id="bWake" disabled>Woke up · no feed</button>
  </div>
  <div class="grid">
   <div class="card"><h3>Since last feed started</h3><div class="v" id="kGap">–</div><div class="s" id="kGapS">start to start</div></div>
@@ -127,7 +128,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
  <div class="dg">
   <div class="card"><h4>Last 24 hours compared</h4><div class="scroll"><table id="cmp"></table></div><p class="s note" style="text-align:left">7-day column: average per 24 hours over the past 7 days.</p></div>
   <div class="card"><h4>Each 24 hours, side by side</h4><div class="fig" style="min-height:300px"><svg id="tl"></svg></div>
-   <div class="legend"><span><i style="background:var(--feed)"></i>Feeding</span><span><i style="background:var(--settle)"></i>Settling</span><span><i style="background:var(--sleep);opacity:.45"></i>Asleep</span></div></div>
+   <div class="legend"><span><i style="background:var(--feed)"></i>Feeding</span><span><i style="background:var(--settle)"></i>Settling</span><span><i style="background:var(--sleep);opacity:.45"></i>Asleep</span><span><i style="background:var(--wake)"></i>Awake, no feed</span></div></div>
   <div class="card"><h4>Feeds per day</h4><div class="fig"><svg id="bars"></svg></div>
    <div class="legend"><span><i style="background:var(--sleep)"></i>Night feeds</span><span><i style="background:var(--feed)"></i>Day feeds</span><span><i style="border-top:2px dashed var(--mute);height:0;border-radius:0"></i>7-day average</span></div></div>
   <div class="card"><h4>When feeds happen (minutes of feeding per hour, last 7 days)</h4><div class="hm" id="hm"></div></div>
@@ -157,8 +158,8 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
 {
 const $=id=>document.getElementById(id);
 const H=36e5,M=6e4,D=864e5;
-const S={feeds:{},diapers:{},modes:{}};
-let db=null,ready=false,local=false,feeds=[],diapers=[],modes=[];
+const S={feeds:{},diapers:{},modes:{},wakes:{}};
+let db=null,ready=false,local=false,wakes=[],feeds=[],diapers=[],modes=[];
 const p2=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dur=ms=>{if(ms==null||!isFinite(ms))return '–';ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/M),s=Math.floor(ms%M/1000);return h?h+'h '+p2(m)+'m':m+':'+p2(s)};
@@ -173,6 +174,7 @@ const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.le
 
 /* ---------- data ---------- */
 function rebuild(){
+ wakes=Object.entries(S.wakes||{}).map(([id,d])=>({id,t:num(d.t),sleep:num(d.sleep)})).filter(w=>w.t).sort((a,b)=>a.t-b.t);
  feeds=Object.entries(S.feeds).map(([id,d])=>({id,start:num(d.start),end:num(d.end),sleep:num(d.sleep)})).filter(f=>f.start).sort((a,b)=>a.start-b.start);
  diapers=Object.entries(S.diapers).map(([id,d])=>({id,t:num(d.t),wet:!!d.wet,dirty:!!d.dirty})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
  modes=Object.entries(S.modes).map(([id,d])=>({id,t:num(d.t),night:!!d.night})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
@@ -194,7 +196,7 @@ async function del(col,id){
 function saveLocal(){try{localStorage.setItem('feedlog',JSON.stringify(S))}catch(e){}}
 function goLocal(){
  if(ready)return;local=true;
- try{Object.assign(S,JSON.parse(localStorage.getItem('feedlog')||'{}'))}catch(e){}
+ try{Object.assign(S,JSON.parse(localStorage.getItem('feedlog')||'{}'))}catch(e){}S.wakes=S.wakes||{};
  $('conn').textContent='Shared log unavailable here, so feeds are saved on this device only.';
  setReady();
 }
@@ -206,17 +208,20 @@ function setReady(){ready=true;for(const b of ['modeBtn','dWet','dDirty','addFee
  const since=Date.now()-60*D;let got=0;
  const sub=(col,q)=>q.onSnapshot(s=>{
   S[col]={};for(const d of s.docs)S[col][d.id]=d.data();
-  if(!s.metadata.fromCache&&!(got&1<<['feeds','diapers','modes'].indexOf(col))){got|=1<<['feeds','diapers','modes'].indexOf(col);if(got===7){clearTimeout(slow);$('conn').textContent='';if(!ready)setReady()}}
+  const bit=1<<['feeds','diapers','modes','wakes'].indexOf(col);if(!s.metadata.fromCache&&!(got&bit)){got|=bit;if(got===15){clearTimeout(slow);$('conn').textContent='';if(!ready)setReady()}}
   if(ready)rebuild();
  },e=>{clearTimeout(slow);$('conn').textContent='The shared log stopped responding. Reopen the page to reconnect.'});
  sub('feeds',db.collection('feeds').where('start','>=',since));
  sub('diapers',db.collection('diapers').where('t','>=',since));
  sub('modes',db.collection('modes').where('t','>=',since));
+ sub('wakes',db.collection('wakes').where('t','>=',since));
 })();
 
 /* ---------- derived ---------- */
 const last=()=>feeds[feeds.length-1];
-function phase(){const f=last();if(!f)return 'none';if(!f.end)return 'feeding';if(!f.sleep)return 'settling';return 'asleep'}
+const lastWake=()=>wakes[wakes.length-1];
+const wakeLatest=()=>{const w=lastWake(),f=last();return w&&w.t>(f?f.start:0)?w:null};
+function phase(){const f=last(),w=wakeLatest();if(w)return w.sleep?'asleep':'awake';if(!f)return 'none';if(!f.end)return 'feeding';if(!f.sleep)return 'settling';return 'asleep'}
 function effModes(){ // manual taps, plus automatic Start night at 23:59 and Start day at 08:00 when nobody tapped
  const now=Date.now(),bs=[],d0=new Date(now-61*D);d0.setHours(0,0,0,0);
  for(let d=new Date(d0);+d<=now;d.setDate(d.getDate()+1)){bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0),night:false,auto:true});bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59),night:true,auto:true})}
@@ -232,14 +237,16 @@ function nights(){ // [{from,to,auto}] periods
 }
 const inNight=(t,ns)=>ns.some(n=>t>=n.from&&t<(n.to??Infinity));
 function intervals(){const a=[];for(let i=1;i<feeds.length;i++)a.push({t:feeds[i].start,v:feeds[i].start-feeds[i-1].start});return a}
-function stretches(now){const a=[];for(let i=0;i<feeds.length;i++){const f=feeds[i];if(!f.sleep)continue;const n=feeds[i+1];const e=n?n.start:now;if(e>f.sleep)a.push({from:f.sleep,to:e,open:!n})}return a}
+function stretches(now){ // sleep runs from Back to sleep until the next feed or wake-up
+ const ends=[...feeds.map(f=>f.start),...wakes.map(w=>w.t)].sort((a,b)=>a-b),starts=[...feeds.map(f=>f.sleep),...wakes.map(w=>w.sleep)].filter(Boolean).sort((a,b)=>a-b),a=[];
+ for(const s of starts){const e=ends.find(x=>x>s);a.push({from:s,to:e??now,open:e==null})}return a}
 function stats(from,to,now){
  const fs=feeds.filter(f=>f.start>=from&&f.start<to),ns=nights();
  const lens=fs.filter(f=>f.end).map(f=>f.end-f.start),sets=fs.filter(f=>f.end&&f.sleep).map(f=>f.sleep-f.end);
  const gaps=intervals().filter(g=>g.t>=from&&g.t<to&&g.v<12*H).map(g=>g.v);
  const st=stretches(now).filter(s=>s.to>from&&s.from<to).map(s=>s.to-s.from);
- const ds=diapers.filter(d=>d.t>=from&&d.t<to);
- return{n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(lens),gap:avg(gaps),settle:avg(sets),longest:st.length?Math.max(...st):null,
+ const ds=diapers.filter(d=>d.t>=from&&d.t<to),ws=wakes.filter(w=>w.t>=from&&w.t<to);
+ return{wakes:ws.length,nightWakes:ws.filter(w=>inNight(w.t,ns)).length,n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(lens),gap:avg(gaps),settle:avg(sets),longest:st.length?Math.max(...st):null,
   total:lens.reduce((a,b)=>a+b,0),wet:ds.filter(d=>d.wet).length,dirty:ds.filter(d=>d.dirty).length};
 }
 function nextEstimate(){
@@ -253,25 +260,26 @@ function tick(){
  const now=Date.now(),d=new Date(now);
  $('clk').textContent=hm(now);$('date').textContent=DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();
  if(!ready)return;
- const f=last(),ph=phase(),disc=$('disc');
+ const f=last(),ph=phase(),disc=$('disc'),w=wakeLatest(),sl=w?w.sleep:f&&f.sleep;
  const P={none:['Ready','–','Tap Start feed when the baby wakes','var(--line)'],
   feeding:['Feeding',dur(f&&now-f.start),f?'started '+hm(f.start):'','var(--feed)'],
   settling:['Settling',dur(f&&now-f.end),f?'feed lasted '+durS(f.end-f.start)+'. Burping and back to sleep':'','var(--settle)'],
-  asleep:['Asleep',dur(f&&now-f.sleep),f?'since '+hm(f.sleep)+'. Last feed '+durS(f.end-f.start):'','var(--sleep)']}[ph];
+  awake:['Awake',dur(w&&now-w.t),w?'woke at '+hm(w.t)+', no feed yet':'','var(--wake)'],
+  asleep:['Asleep',dur(now-sl),w?'since '+hm(sl)+', after a wake with no feed':f?'since '+hm(sl)+'. Last feed '+durS(f.end-f.start):'','var(--sleep)']}[ph];
  $('ph').textContent=P[0];$('big').textContent=P[1];$('sub').textContent=P[2];disc.style.setProperty('--c',P[3]);disc.classList.toggle('pulse',ph==='feeding');
- const hint={none:'Tap to start feed',asleep:'Tap to start feed',feeding:'Tap to end feed',settling:'Tap: back to sleep'}[ph];$('hint').textContent=hint;disc.setAttribute('aria-label',hint);disc.disabled=false;
+ const hint={none:'Tap to start feed',awake:'Tap to start feed',asleep:'Tap to start feed',feeding:'Tap to end feed',settling:'Tap: back to sleep'}[ph];$('hint').textContent=hint;disc.setAttribute('aria-label',hint);disc.disabled=false;
  if(isNight()!==document.documentElement.classList.contains('night'))renderAll();
- $('bStart').disabled=ph==='feeding';$('bEnd').disabled=ph!=='feeding';$('bSleep').disabled=ph!=='settling';
- $('bStart').classList.toggle('next',ph==='asleep'||ph==='none');$('bEnd').classList.toggle('next',ph==='feeding');$('bSleep').classList.toggle('next',ph==='settling');
+ $('bStart').disabled=ph==='feeding';$('bEnd').disabled=ph!=='feeding';$('bSleep').disabled=ph!=='settling'&&ph!=='awake';$('bWake').disabled=ph!=='asleep'&&ph!=='none';
+ $('bStart').classList.toggle('next',ph==='asleep'||ph==='none'||ph==='awake');$('bEnd').classList.toggle('next',ph==='feeding');$('bSleep').classList.toggle('next',ph==='settling');
  $('sStart').textContent=ph==='settling'?'next feed (skips sleep)':'';
  $('kGap').textContent=f?dur(now-f.start):'–';$('kGapS').textContent=f?'started at '+hm(f.start):'start to start';
- if(ph==='asleep'){$('kSleepH').textContent='Asleep for';$('kSleep').textContent=dur(now-f.sleep);$('kSleepS').textContent='since '+hm(f.sleep)}
+ if(ph==='asleep'){$('kSleepH').textContent='Asleep for';$('kSleep').textContent=dur(now-sl);$('kSleepS').textContent='since '+hm(sl)}
  else{const st=stretches(now).filter(s=>!s.open).pop();$('kSleepH').textContent='Last sleep';$('kSleep').textContent=st?durS(st.to-st.from):'–';$('kSleepS').textContent=st?hm(st.from)+' to '+hm(st.to):'from back to sleep to next feed'}
  const nx=nextEstimate();
  if(nx){$('kNext').textContent=hm(nx);const dd=nx-now;$('kNextS').textContent=ph==='feeding'?'feeding now':dd>0?'in about '+durS(dd):durS(-dd)+' past the usual gap'}
  const ns=nights(),cur=ns[ns.length-1];
- if(cur){const live=cur.to==null;$('kNightH').textContent=live?'Tonight':'Last night';$('kNight').textContent=feeds.filter(x=>x.start>=cur.from&&x.start<(cur.to??Infinity)).length+' feeds';
-  $('kNightS').textContent=(live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to))+(cur.auto?' (auto)':'')}
+ if(cur){const live=cur.to==null;$('kNightH').textContent=live?'Tonight':'Last night';const inN=t=>t>=cur.from&&t<(cur.to??Infinity),nw=wakes.filter(x=>inN(x.t)).length;$('kNight').textContent=feeds.filter(x=>inN(x.start)).length+' feeds';
+  $('kNightS').textContent=(live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to))+(cur.auto?' (auto)':'')+(nw?'. '+nw+(nw>1?' wakings':' waking')+' without feed':'')}
  const s=stats(now-D,now,now),p=stats(now-2*D,now-D,now);
  $('k24').textContent=s.n+' feeds';$('k24S').textContent='day before: '+p.n+(s.len?'. Avg '+durS(s.len)+' each':'');
  const ld=diapers[diapers.length-1];
@@ -293,10 +301,14 @@ function toast(msg,canUndo){$('toastT').textContent=msg;$('undo').classList.togg
 $('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.add('hide')};
 const raw=f=>({start:f.start,end:f.end,sleep:f.sleep});
 function change(f,patch,msg){const before=raw(f);put('feeds',f.id,{...before,...patch});undoFn=()=>put('feeds',f.id,before);toast(msg,true)}
-$('disc').onclick=()=>{const ph=phase();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
-$('bStart').onclick=()=>{const id=uid(),t=Date.now();put('feeds',id,{start:t,end:null,sleep:null});undoFn=()=>del('feeds',id);toast('Feed started at '+hm(t),true)};
+$('disc').onclick=()=>{const ph=phase();if(ph==='awake')return $('bStart').onclick();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
+$('bStart').onclick=()=>{const id=uid(),t=Date.now(),w=phase()==='awake'?wakeLatest():null;
+ if(w)del('wakes',w.id); // the wake-up turned into a feed
+ put('feeds',id,{start:t});undoFn=()=>{del('feeds',id);if(w)put('wakes',w.id,{t:w.t})};toast('Feed started at '+hm(t),true)};
+$('bWake').onclick=()=>{const id=uid(),t=Date.now();put('wakes',id,{t});undoFn=()=>del('wakes',id);toast('Woke up at '+hm(t),true)};
 $('bEnd').onclick=()=>{const f=last();if(f&&!f.end)change(f,{end:Date.now()},'Feed ended after '+durS(Date.now()-f.start))};
-$('bSleep').onclick=()=>{const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
+$('bSleep').onclick=()=>{const w=wakeLatest();if(w&&!w.sleep){const t=Date.now();put('wakes',w.id,{t:w.t,sleep:t});undoFn=()=>put('wakes',w.id,{t:w.t});toast('Back to sleep after '+durS(t-w.t)+' awake',true);return}
+ const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
 const addDiaper=(wet,dirty)=>{const id=uid();put('diapers',id,{t:Date.now(),wet,dirty});undoFn=()=>del('diapers',id);toast((wet?'Wet':'Dirty')+' diaper logged',true)};
 $('dWet').onclick=()=>addDiaper(true,false);$('dDirty').onclick=()=>addDiaper(false,true);
 $('modeBtn').onclick=()=>{const id=uid(),n=!isNight();put('modes',id,{t:Date.now(),night:n});undoFn=()=>del('modes',id);toast(n?'Night started. Night feeds are counted from now':'Day started',true)};
@@ -315,7 +327,7 @@ function drawDash(){
   ['Longest sleep, 24h',durS(a.longest),delta(a.longest,b.longest,durS)],['Average settle time',durS(a.settle),delta(a.settle,b.settle,durS)],
   ['Feeding time, 24h',durS(a.total),delta(a.total,b.total,durS)],['Feeds, 24h',String(a.n),'7-day average '+(w.n/7).toFixed(1)]];
  $('kpis').innerHTML=K.map(k=>'<div class="card"><h3>'+k[0]+'</h3><div class="v">'+esc(k[1])+'</div><div class="s">'+k[2]+'</div></div>').join('');
- const rows=[['Feeds',a.n,b.n,(w.n/7).toFixed(1)],['Night feeds',a.night,b.night,(w.night/7).toFixed(1)],['Average feed length',durS(a.len),durS(b.len),durS(w.len)],
+ const rows=[['Feeds',a.n,b.n,(w.n/7).toFixed(1)],['Night feeds',a.night,b.night,(w.night/7).toFixed(1)],['Wakings without feed',a.wakes,b.wakes,(w.wakes/7).toFixed(1)],['Average feed length',durS(a.len),durS(b.len),durS(w.len)],
   ['Average time between feeds',durS(a.gap),durS(b.gap),durS(w.gap)],['Average settle time',durS(a.settle),durS(b.settle),durS(w.settle)],['Longest sleep',durS(a.longest),durS(b.longest),durS(w.longest)],
   ['Total feeding time',durS(a.total),durS(b.total),durS(w.total/7)],['Wet diapers',a.wet,b.wet,(w.wet/7).toFixed(1)],['Dirty diapers',a.dirty,b.dirty,(w.dirty/7).toFixed(1)]];
  $('cmp').innerHTML='<tr><th>Metric</th><th>Last 24h</th><th>Day before</th><th>7-day avg</th></tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
@@ -330,6 +342,7 @@ const timeline=chart('tl',(W,Hh)=>{
   o+='<text x="0" y="'+(y+rh/2+4)+'">'+(W<520?sh[k]:names[k])+'</text><rect x="'+L+'" y="'+yy+'" width="'+(W-L-R)+'" height="'+bh+'" rx="4" fill="var(--line)" opacity=".5"/>';
   const seg=(a,b,c,op)=>{const s=Math.max(a,from),e=Math.min(b,to);if(e<=s)return '';return '<rect x="'+x((s-from)/D)+'" y="'+yy+'" width="'+Math.max(2,x((e-from)/D)-x((s-from)/D))+'" height="'+bh+'" rx="3" fill="'+c+'" opacity="'+op+'"/>'};
   for(const s of st)o+=seg(s.from,s.to,'var(--sleep)',.22);
+  for(const w of wakes)o+=seg(w.t,w.sleep||now,'var(--wake)',1);
   for(const f of feeds){o+=seg(f.start,f.end||now,'var(--feed)',1);if(f.end)o+=seg(f.end,f.sleep||f.end,'var(--settle)',1)}}
  const from=now-D,step=W<520?6:3;let h=new Date(from);h.setMinutes(0,0,0);let t=+h+H;
  for(;t<now;t+=H){const hr=new Date(t).getHours();if(hr%step)continue;o+='<text x="'+x((t-from)/D)+'" y="'+(Hh-4)+'" text-anchor="middle">'+p2(hr)+':00</text>'}
@@ -364,17 +377,19 @@ function heat(){
 
 /* ---------- log ---------- */
 function drawLog(){
- const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d}))].sort((a,b)=>b.t-a.t).slice(0,300);
+ const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d})),...wakes.map(w=>({t:w.t,w}))].sort((a,b)=>b.t-a.t).slice(0,300);
  if(!items.length){$('logList').innerHTML='<p class="lead">Nothing logged yet. Feeds and diapers appear here, newest first.</p>';return}
  let o='',cur='';
  for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+'</div>'}
   if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(f.end-f.start):'Feeding now')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
+  else if(it.w){const w=it.w;o+='<div class="row"><span class="t">'+hm(w.t)+(w.sleep?'–'+hm(w.sleep):'')+'</span><span class="m">Woke, no feed'+(w.sleep?'. Back to sleep after '+durS(w.sleep-w.t):'. Awake now')+'</span><button data-xw="'+esc(w.id)+'">Delete</button></div>'}
   else{const d=it.d;o+='<div class="row"><span class="t">'+hm(d.t)+'</span><span class="m">'+(d.wet&&d.dirty?'Wet and dirty diaper':d.wet?'Wet diaper':'Dirty diaper')+'</span><button data-xd="'+esc(d.id)+'">Delete</button></div>'}}
  $('logList').innerHTML=o;
 }
 $('logList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e)openDlg(feeds.find(f=>f.id===b.dataset.e));
  if(b.dataset.x){const f=feeds.find(x=>x.id===b.dataset.x);if(!f)return;const r=raw(f);del('feeds',f.id);undoFn=()=>put('feeds',f.id,r);toast('Feed deleted',true)}
+ if(b.dataset.xw){const w=wakes.find(x=>x.id===b.dataset.xw);if(!w)return;del('wakes',w.id);undoFn=()=>put('wakes',w.id,{t:w.t,sleep:w.sleep});toast('Wake-up deleted',true)}
  if(b.dataset.xd){const d=diapers.find(x=>x.id===b.dataset.xd);if(!d)return;del('diapers',d.id);undoFn=()=>put('diapers',d.id,{t:d.t,wet:d.wet,dirty:d.dirty});toast('Diaper deleted',true)}};
 const toIn=t=>{if(!t)return '';const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 const fromIn=v=>{if(!v)return null;const t=+new Date(v);return isFinite(t)?t:null};
@@ -388,7 +403,7 @@ $('frm').onsubmit=e=>{e.preventDefault();const s=fromIn($('fS').value),en=fromIn
  const id=editing?editing.id:uid(),before=editing?raw(editing):null;put('feeds',id,{start:s,end:en,sleep:z});
  undoFn=before?()=>put('feeds',id,before):()=>del('feeds',id);toast(editing?'Feed updated':'Feed added',true);$('dlg').close()};
 $('copyCsv').onclick=async()=>{const iso=t=>t?dayKey(t)+' '+hm(t):'';
- const csv='type,start,end,back_to_sleep,feed_minutes\n'+feeds.map(f=>['feed',iso(f.start),iso(f.end),iso(f.sleep),f.end?Math.round((f.end-f.start)/M):''].join(',')).join('\n')+'\n'+diapers.map(d=>[d.wet&&d.dirty?'diaper_both':d.wet?'diaper_wet':'diaper_dirty',iso(d.t),'','',''].join(',')).join('\n');
+ const csv='type,start,end,back_to_sleep,feed_minutes\n'+feeds.map(f=>['feed',iso(f.start),iso(f.end),iso(f.sleep),f.end?Math.round((f.end-f.start)/M):''].join(',')).join('\n')+'\n'+diapers.map(d=>[d.wet&&d.dirty?'diaper_both':d.wet?'diaper_wet':'diaper_dirty',iso(d.t),'','',''].join(',')).join('\n')+'\n'+wakes.map(w=>['wake_no_feed',iso(w.t),'',iso(w.sleep),''].join(',')).join('\n');
  try{await navigator.clipboard.writeText(csv);toast('Copied '+feeds.length+' feeds as CSV',false)}catch(e){toast('Copy was blocked by the browser',false)}};
 
 /* ---------- routing ---------- */
