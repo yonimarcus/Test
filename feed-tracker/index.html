@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed Log</title>
+<meta name="claude:search" content="A baby feeding tracker with large Start feed, End feed and Back to sleep buttons, a live clock, and timers for time since the last feed and how long the baby has slept. It counts night feeds and feeds in the last 24 hours, logs wet and dirty diapers, and estimates when the next feed is due. A dashboard compares the last 24 hours with the previous day and the past week, with a timeline, a time-of-day heatmap and trends. Similar to a newborn feeding log or a breastfeeding timer app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender and calm, readable half-asleep at 3am; every number is one tap away.
+   IDEA: a bedside night-light: a soft lit disc that shows what is happening now.
+   PICTURE: the glowing status disc with the live timer, the three big buttons beneath it.
+   COLOUR and TYPE: milk-lavender day, deep plum night with dimmed rose; rose = feeding, amber = settling, blue = sleep. Nunito, rounded.
+   LAYOUT: one column on a phone: clock, disc, buttons, timers, counters; the dashboard stacks cards in a grid. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f2fb,#15101d);--card:light-dark(#ffffff,#1f1829);--ink:light-dark(#231a33,#ece6f6);--mute:light-dark(#6d6380,#a99fbb);
+--line:light-dark(#e6e0f0,#30283c);--feed:light-dark(#e2476f,#ff7f9c);--settle:light-dark(#d98a1c,#f2b25c);--sleep:light-dark(#4a6fe3,#8aa4ff);
+--glow:light-dark(#fde7ee,#3a1f30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html.night,html.night[data-theme]{color-scheme:dark;--bg:#0e0a14;--card:#17111f;--ink:#c9bdd6;--mute:#7e7290;--line:#261d31;--feed:#c4566f;--settle:#b98a45;--sleep:#6a7fc4;--glow:#2a1522}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sleep);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.wrap{max-width:1100px;margin:0 auto;padding:12px max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+nav{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;border:1px solid var(--line)}
+nav a{color:var(--mute);text-decoration:none;padding:8px 16px;border-radius:999px;font-weight:700;min-height:40px;display:flex;align-items:center}
+nav a.on{background:var(--ink);color:var(--bg)}
+.mode{background:var(--card);border:1px solid var(--line);padding:0 16px;border-radius:999px;font-weight:700;display:flex;gap:8px;align-items:center}
+.mode svg{width:18px;height:18px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
+.clock{text-align:center;margin:18px 0 6px}
+.clock b{display:block;font-size:clamp(52px,14vw,84px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clock span{color:var(--mute);font-weight:600}
+.disc{width:min(78vw,300px);aspect-ratio:1;margin:18px auto;border-radius:50%;display:grid;place-content:center;text-align:center;
+ background:radial-gradient(circle at 50% 40%,var(--card) 0 55%,var(--glow) 100%);box-shadow:0 0 0 10px var(--glow),0 20px 60px -20px var(--c,var(--feed));
+ border:3px solid var(--c,var(--line));transition:border-color .4s,box-shadow .4s}
+.disc .ph{font-weight:800;color:var(--c,var(--mute));font-size:18px}
+.disc .big{font-size:clamp(40px,12vw,56px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.disc .sub{color:var(--mute);font-size:14px;max-width:200px;margin:4px auto 0}
+.disc.pulse{animation:p 2.4s ease-in-out infinite}
+@keyframes p{50%{box-shadow:0 0 0 18px var(--glow),0 20px 60px -20px var(--c)}}
+@media(prefers-reduced-motion:reduce){.disc.pulse{animation:none}body{transition:none}}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px;margin:0 auto}
+.acts button{min-height:92px;font-size:18px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:8px}
+.acts button small{font-weight:600;font-size:12px;opacity:.85}
+.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}
+html.night .acts button{color:#0e0a14}
+.acts button.next{box-shadow:0 0 0 4px var(--bg),0 0 0 7px currentColor}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.card h3{margin:0;font-size:13px;color:var(--mute);font-weight:700}
+.card .v{font-size:clamp(26px,6vw,34px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.card .s{font-size:13px;color:var(--mute)}
+.dia{display:flex;gap:8px;margin-top:8px}.dia button{flex:1;background:var(--glow);font-weight:700;font-size:15px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;font-weight:700;max-width:92vw;z-index:9}
+.toast button{background:var(--bg);color:var(--ink);padding:0 14px;min-height:36px}
+.hide{display:none!important}
+h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:22px 0 4px;text-wrap:balance}
+h4{margin:0 0 8px;font-size:17px}
+.lead{color:var(--mute);margin:0 0 6px;max-width:70ch}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;margin-top:12px}
+.up{color:var(--feed)}.dn{color:var(--sleep)}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{fill:var(--mute);font:12px Nunito,sans-serif}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mute);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hm{display:grid;grid-template-columns:44px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mute)}
+.hm div{aspect-ratio:1;border-radius:3px}.hm .l{aspect-ratio:auto;align-self:center}
+.log .day{font-weight:800;margin:18px 0 6px;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row .t{font-weight:800;font-variant-numeric:tabular-nums;min-width:110px}
+.row .m{color:var(--mute);font-size:14px;flex:1}
+.row button{background:var(--glow);padding:0 12px;font-size:14px;font-weight:700;min-height:40px}
+.tool{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tool button{background:var(--card);border:1px solid var(--line);padding:0 16px;font-weight:700}
+dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(92vw,400px)}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-weight:700;font-size:14px;margin-top:10px}
+dialog input{width:100%;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--feed)!important;color:#fff;border:0!important}
+.err{color:var(--feed);font-size:14px;min-height:1.2em}
+@media(max-width:520px){.acts button{min-height:84px;font-size:16px}.row .t{min-width:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <nav aria-label="Views"><a href="#now" id="t-now">Now</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#log" id="t-log">Log</a></nav>
+ <button class="mode" id="modeBtn" disabled>Start night</button>
+</header>
+<p class="note" id="conn">Connecting to the shared log…</p>
+
+<section id="v-now">
+ <div class="clock"><b id="clk">--:--</b><span id="date"></span></div>
+ <div class="disc" id="disc"><div class="ph" id="ph">Ready</div><div class="big" id="big">–</div><div class="sub" id="sub"></div></div>
+ <div class="acts">
+  <button class="b-feed" id="bStart" disabled>Start feed<small id="sStart"></small></button>
+  <button class="b-end" id="bEnd" disabled>End feed<small>burping / settling</small></button>
+  <button class="b-sleep" id="bSleep" disabled>Back to sleep<small>baby is down</small></button>
+ </div>
+ <div class="grid">
+  <div class="card"><h3>Since last feed started</h3><div class="v" id="kGap">–</div><div class="s" id="kGapS">start to start</div></div>
+  <div class="card"><h3 id="kSleepH">Sleep</h3><div class="v" id="kSleep">–</div><div class="s" id="kSleepS">from back to sleep to next feed</div></div>
+  <div class="card"><h3>Next feed likely</h3><div class="v" id="kNext">–</div><div class="s" id="kNextS">needs a few feeds first</div></div>
+  <div class="card"><h3 id="kNightH">Tonight</h3><div class="v" id="kNight">–</div><div class="s" id="kNightS">tap Start night at bedtime</div></div>
+  <div class="card"><h3>Last 24 hours</h3><div class="v" id="k24">–</div><div class="s" id="k24S"></div></div>
+  <div class="card"><h3>Diapers, last 24h</h3><div class="s" id="kDia">none yet</div>
+   <div class="dia"><button id="dWet" disabled>+ Wet</button><button id="dDirty" disabled>+ Dirty</button></div></div>
+ </div>
+</section>
+
+<section id="v-dashboard" class="hide">
+ <h2 id="finding">Not enough feeds yet</h2>
+ <p class="lead" id="findingS">Log a few feeds and this page fills in: averages, comparisons with yesterday and last week, and patterns by time of day.</p>
+ <div class="grid" id="kpis"></div>
+ <div class="dg">
+  <div class="card"><h4>Last 24 hours compared</h4><div class="scroll"><table id="cmp"></table></div><p class="s note" style="text-align:left">7-day column: average per 24 hours over the past 7 days.</p></div>
+  <div class="card"><h4>Each 24 hours, side by side</h4><div class="fig" style="min-height:300px"><svg id="tl"></svg></div>
+   <div class="legend"><span><i style="background:var(--feed)"></i>Feeding</span><span><i style="background:var(--settle)"></i>Settling</span><span><i style="background:var(--sleep);opacity:.45"></i>Asleep</span></div></div>
+  <div class="card"><h4>Feeds per day</h4><div class="fig"><svg id="bars"></svg></div>
+   <div class="legend"><span><i style="background:var(--sleep)"></i>Night feeds</span><span><i style="background:var(--feed)"></i>Day feeds</span><span><i style="border-top:2px dashed var(--mute);height:0;border-radius:0"></i>7-day average</span></div></div>
+  <div class="card"><h4>When feeds happen (minutes of feeding per hour, last 7 days)</h4><div class="hm" id="hm"></div></div>
+  <div class="card"><h4>Average feed length per day (min)</h4><div class="fig" style="min-height:200px"><svg id="trLen"></svg></div></div>
+  <div class="card"><h4>Average time between feeds per day (h)</h4><div class="fig" style="min-height:200px"><svg id="trGap"></svg></div></div>
+ </div>
+</section>
+
+<section id="v-log" class="hide log">
+ <h2>Log</h2>
+ <div class="tool"><button id="addFeed" disabled>Add a missed feed</button><button id="copyCsv">Copy as CSV</button></div>
+ <div id="logList"></div>
+</section>
+</div>
+
+<dialog id="dlg"><form id="frm">
+ <h4 id="dlgH">Edit feed</h4>
+ <label>Feed started<input type="datetime-local" id="fS" required></label>
+ <label>Feed ended<input type="datetime-local" id="fE"></label>
+ <label>Back to sleep<input type="datetime-local" id="fZ"></label>
+ <p class="err" id="fErr"></p>
+ <div class="tool"><button type="button" id="fCancel">Cancel</button><button class="primary" id="fSave">Save</button></div>
+</form></dialog>
+<div class="toast hide" id="toast"><span id="toastT"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const H=36e5,M=6e4,D=864e5;
+const S={feeds:{},diapers:{},modes:{}};
+let db=null,ready=false,local=false,feeds=[],diapers=[],modes=[];
+const p2=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const dur=ms=>{if(ms==null||!isFinite(ms))return '–';ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/M),s=Math.floor(ms%M/1000);return h?h+'h '+p2(m)+'m':m+':'+p2(s)};
+const durS=ms=>{if(ms==null||!isFinite(ms))return '–';const h=Math.floor(ms/H),m=Math.round(ms%H/M);return h?h+'h '+m+'m':m+'m'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>{const n=Number(v);return isFinite(n)&&n>0?n:null};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return +d};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+
+/* ---------- data ---------- */
+function rebuild(){
+ feeds=Object.entries(S.feeds).map(([id,d])=>({id,start:num(d.start),end:num(d.end),sleep:num(d.sleep)})).filter(f=>f.start).sort((a,b)=>a.start-b.start);
+ diapers=Object.entries(S.diapers).map(([id,d])=>({id,t:num(d.t),wet:!!d.wet,dirty:!!d.dirty})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
+ modes=Object.entries(S.modes).map(([id,d])=>({id,t:num(d.t),night:!!d.night})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
+ renderAll();
+}
+async function put(col,id,data){
+ if(local){S[col][id]=data;saveLocal();rebuild();return}
+ try{await db.collection(col).doc(id).set(data)}catch(e){toast('Could not save. Check your connection and try again.',false)}
+}
+async function del(col,id){
+ if(local){delete S[col][id];saveLocal();rebuild();return}
+ try{await db.collection(col).doc(id).delete()}catch(e){toast('Could not delete. Try again.',false)}
+}
+function saveLocal(){try{localStorage.setItem('feedlog',JSON.stringify(S))}catch(e){}}
+function goLocal(){
+ if(ready)return;local=true;
+ try{Object.assign(S,JSON.parse(localStorage.getItem('feedlog')||'{}'))}catch(e){}
+ $('conn').textContent='Shared log unavailable here, so feeds are saved on this device only.';
+ setReady();
+}
+function setReady(){ready=true;for(const b of ['modeBtn','dWet','dDirty','addFeed'])$(b).disabled=false;rebuild()}
+(async()=>{
+ const slow=setTimeout(()=>{if(!ready)$('conn').textContent='Still connecting to the shared log…'},10000);
+ try{db=await window.claude?.use?.('db')}catch(e){db=null}
+ if(!db){clearTimeout(slow);goLocal();return}
+ const since=Date.now()-60*D;let got=0;
+ const sub=(col,q)=>q.onSnapshot(s=>{
+  S[col]={};for(const d of s.docs)S[col][d.id]=d.data();
+  if(!s.metadata.fromCache&&!(got&1<<['feeds','diapers','modes'].indexOf(col))){got|=1<<['feeds','diapers','modes'].indexOf(col);if(got===7){clearTimeout(slow);$('conn').textContent='';if(!ready)setReady()}}
+  if(ready)rebuild();
+ },e=>{clearTimeout(slow);$('conn').textContent='The shared log stopped responding. Reopen the page to reconnect.'});
+ sub('feeds',db.collection('feeds').where('start','>=',since));
+ sub('diapers',db.collection('diapers').where('t','>=',since));
+ sub('modes',db.collection('modes').where('t','>=',since));
+})();
+
+/* ---------- derived ---------- */
+const last=()=>feeds[feeds.length-1];
+function phase(){const f=last();if(!f)return 'none';if(!f.end)return 'feeding';if(!f.sleep)return 'settling';return 'asleep'}
+const isNight=()=>{const m=modes[modes.length-1];return !!(m&&m.night)};
+function nights(){ // [{from,to}] periods
+ const out=[];let open=null;
+ for(const m of modes){if(m.night&&open==null)open=m.t;else if(!m.night&&open!=null){out.push({from:open,to:m.t});open=null}}
+ if(open!=null)out.push({from:open,to:null});return out;
+}
+const inNight=(t,ns)=>ns.some(n=>t>=n.from&&t<(n.to??Infinity));
+function intervals(){const a=[];for(let i=1;i<feeds.length;i++)a.push({t:feeds[i].start,v:feeds[i].start-feeds[i-1].start});return a}
+function stretches(now){const a=[];for(let i=0;i<feeds.length;i++){const f=feeds[i];if(!f.sleep)continue;const n=feeds[i+1];const e=n?n.start:now;if(e>f.sleep)a.push({from:f.sleep,to:e,open:!n})}return a}
+function stats(from,to,now){
+ const fs=feeds.filter(f=>f.start>=from&&f.start<to),ns=nights();
+ const lens=fs.filter(f=>f.end).map(f=>f.end-f.start),sets=fs.filter(f=>f.end&&f.sleep).map(f=>f.sleep-f.end);
+ const gaps=intervals().filter(g=>g.t>=from&&g.t<to&&g.v<12*H).map(g=>g.v);
+ const st=stretches(now).filter(s=>s.to>from&&s.from<to).map(s=>s.to-s.from);
+ const ds=diapers.filter(d=>d.t>=from&&d.t<to);
+ return{n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(lens),gap:avg(gaps),settle:avg(sets),longest:st.length?Math.max(...st):null,
+  total:lens.reduce((a,b)=>a+b,0),wet:ds.filter(d=>d.wet).length,dirty:ds.filter(d=>d.dirty).length};
+}
+function nextEstimate(){
+ const g=intervals().slice(-6).map(x=>x.v).filter(v=>v<8*H);
+ if(g.length<2||!last())return null;return last().start+median(g);
+}
+
+/* ---------- now view ---------- */
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function tick(){
+ const now=Date.now(),d=new Date(now);
+ $('clk').textContent=hm(now);$('date').textContent=DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();
+ if(!ready)return;
+ const f=last(),ph=phase(),disc=$('disc');
+ const P={none:['Ready','–','Tap Start feed when the baby wakes','var(--line)'],
+  feeding:['Feeding',dur(f&&now-f.start),f?'started '+hm(f.start):'','var(--feed)'],
+  settling:['Settling',dur(f&&now-f.end),f?'feed lasted '+durS(f.end-f.start)+'. Burping and back to sleep':'','var(--settle)'],
+  asleep:['Asleep',dur(f&&now-f.sleep),f?'since '+hm(f.sleep)+'. Last feed '+durS(f.end-f.start):'','var(--sleep)']}[ph];
+ $('ph').textContent=P[0];$('big').textContent=P[1];$('sub').textContent=P[2];disc.style.setProperty('--c',P[3]);disc.classList.toggle('pulse',ph==='feeding');
+ $('bStart').disabled=ph==='feeding';$('bEnd').disabled=ph!=='feeding';$('bSleep').disabled=ph!=='settling';
+ $('bStart').classList.toggle('next',ph==='asleep'||ph==='none');$('bEnd').classList.toggle('next',ph==='feeding');$('bSleep').classList.toggle('next',ph==='settling');
+ $('sStart').textContent=ph==='settling'?'next feed (skips sleep)':'';
+ $('kGap').textContent=f?dur(now-f.start):'–';$('kGapS').textContent=f?'started at '+hm(f.start):'start to start';
+ if(ph==='asleep'){$('kSleepH').textContent='Asleep for';$('kSleep').textContent=dur(now-f.sleep);$('kSleepS').textContent='since '+hm(f.sleep)}
+ else{const st=stretches(now).filter(s=>!s.open).pop();$('kSleepH').textContent='Last sleep';$('kSleep').textContent=st?durS(st.to-st.from):'–';$('kSleepS').textContent=st?hm(st.from)+' to '+hm(st.to):'from back to sleep to next feed'}
+ const nx=nextEstimate();
+ if(nx){$('kNext').textContent=hm(nx);const dd=nx-now;$('kNextS').textContent=ph==='feeding'?'feeding now':dd>0?'in about '+durS(dd):durS(-dd)+' past the usual gap'}
+ const ns=nights(),cur=ns[ns.length-1];
+ if(cur){const live=cur.to==null;$('kNightH').textContent=live?'Tonight':'Last night';$('kNight').textContent=feeds.filter(x=>x.start>=cur.from&&x.start<(cur.to??Infinity)).length+' feeds';
+  $('kNightS').textContent=live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to)}
+ const s=stats(now-D,now,now),p=stats(now-2*D,now-D,now);
+ $('k24').textContent=s.n+' feeds';$('k24S').textContent='day before: '+p.n+(s.len?'. Avg '+durS(s.len)+' each':'');
+ const ld=diapers[diapers.length-1];
+ $('kDia').textContent=(s.wet||s.dirty)?s.wet+' wet, '+s.dirty+' dirty'+(ld?'. Last '+hm(ld.t):''):'none yet';
+}
+setInterval(tick,1000);
+
+function renderAll(){
+ const night=isNight();document.documentElement.classList.toggle('night',night);
+ const sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+ const moon='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+ $('modeBtn').innerHTML=night?sun+'Start day':moon+'Start night';
+ tick();if(view==='dashboard')drawDash();if(view==='log')drawLog();
+}
+
+/* ---------- actions + undo ---------- */
+let undoFn=null,toastT=0;
+function toast(msg,canUndo){$('toastT').textContent=msg;$('undo').classList.toggle('hide',!canUndo);$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),6000)}
+$('undo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.add('hide')};
+const raw=f=>({start:f.start,end:f.end,sleep:f.sleep});
+function change(f,patch,msg){const before=raw(f);put('feeds',f.id,{...before,...patch});undoFn=()=>put('feeds',f.id,before);toast(msg,true)}
+$('bStart').onclick=()=>{const id=uid(),t=Date.now();put('feeds',id,{start:t,end:null,sleep:null});undoFn=()=>del('feeds',id);toast('Feed started at '+hm(t),true)};
+$('bEnd').onclick=()=>{const f=last();if(f&&!f.end)change(f,{end:Date.now()},'Feed ended after '+durS(Date.now()-f.start))};
+$('bSleep').onclick=()=>{const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
+const addDiaper=(wet,dirty)=>{const id=uid();put('diapers',id,{t:Date.now(),wet,dirty});undoFn=()=>del('diapers',id);toast((wet?'Wet':'Dirty')+' diaper logged',true)};
+$('dWet').onclick=()=>addDiaper(true,false);$('dDirty').onclick=()=>addDiaper(false,true);
+$('modeBtn').onclick=()=>{const id=uid(),n=!isNight();put('modes',id,{t:Date.now(),night:n});undoFn=()=>del('modes',id);toast(n?'Night started. Night feeds are counted from now':'Day started',true)};
+
+/* ---------- dashboard ---------- */
+function drawDash(){
+ const now=Date.now(),a=stats(now-D,now,now),b=stats(now-2*D,now-D,now),w=stats(now-7*D,now,now);
+ if(feeds.length<3)return;
+ const delta=(x,y,f,lowGood)=>{if(x==null||y==null||!y)return '';const d=x-y;if(Math.abs(d)<1e-9)return 'same as day before';const up=d>0;return '<span class="'+(up?'up':'dn')+'">'+(up?'+':'−')+f(Math.abs(d))+'</span> vs day before'};
+ const lenT=x=>durS(x),gapT=x=>durS(x);
+ // finding
+ let f1=a.n+' feeds in the last 24 hours'+(b.n?(a.n>b.n?', '+(a.n-b.n)+' more than the day before':a.n<b.n?', '+(b.n-a.n)+' fewer than the day before':', the same as the day before'):'');
+ $('finding').textContent=f1;
+ $('findingS').textContent=[a.gap?'Feeds start about '+durS(a.gap)+' apart':null,a.len?'last '+durS(a.len)+' on average':null,a.longest?'the longest sleep was '+durS(a.longest):null].filter(Boolean).join(', ')+'.';
+ const K=[['Average feed length',lenT(a.len),delta(a.len,b.len,durS)],['Average time between feeds',gapT(a.gap),delta(a.gap,b.gap,durS)],
+  ['Longest sleep, 24h',durS(a.longest),delta(a.longest,b.longest,durS)],['Average settle time',durS(a.settle),delta(a.settle,b.settle,durS)],
+  ['Feeding time, 24h',durS(a.total),delta(a.total,b.total,durS)],['Feeds, 24h',String(a.n),'7-day average '+(w.n/7).toFixed(1)]];
+ $('kpis').innerHTML=K.map(k=>'<div class="card"><h3>'+k[0]+'</h3><div class="v">'+esc(k[1])+'</div><div class="s">'+k[2]+'</div></div>').join('');
+ const rows=[['Feeds',a.n,b.n,(w.n/7).toFixed(1)],['Night feeds',a.night,b.night,(w.night/7).toFixed(1)],['Average feed length',durS(a.len),durS(b.len),durS(w.len)],
+  ['Average time between feeds',durS(a.gap),durS(b.gap),durS(w.gap)],['Average settle time',durS(a.settle),durS(b.settle),durS(w.settle)],['Longest sleep',durS(a.longest),durS(b.longest),durS(w.longest)],
+  ['Total feeding time',durS(a.total),durS(b.total),durS(w.total/7)],['Wet diapers',a.wet,b.wet,(w.wet/7).toFixed(1)],['Dirty diapers',a.dirty,b.dirty,(w.dirty/7).toFixed(1)]];
+ $('cmp').innerHTML='<tr><th>Metric</th><th>Last 24h</th><th>Day before</th><th>7-day avg</th></tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+ timeline.draw();bars.draw();lenTr.draw();gapTr.draw();heat();
+}
+function chart(id,fn){const s=$(id);const o={draw:()=>{if(view!=='dashboard'||feeds.length<3)return;const W=s.clientWidth,Hh=s.clientHeight;if(W)s.innerHTML=fn(W,Hh)}};new ResizeObserver(o.draw).observe(s);return o}
+const timeline=chart('tl',(W,Hh)=>{
+ const now=Date.now(),L=W<520?40:84,R=8,top=8,rows=7,rh=(Hh-top-24)/rows,x=t=>L+(W-L-R)*t;let o='';
+ const names=['Last 24h','Day before','2 days ago','3 days ago','4 days ago','5 days ago','6 days ago'],sh=['Now','−1d','−2d','−3d','−4d','−5d','−6d'];
+ const st=stretches(now);
+ for(let k=0;k<rows;k++){const to=now-k*D,from=to-D,y=top+k*rh,bh=Math.min(rh*.62,22),yy=y+(rh-bh)/2;
+  o+='<text x="0" y="'+(y+rh/2+4)+'">'+(W<520?sh[k]:names[k])+'</text><rect x="'+L+'" y="'+yy+'" width="'+(W-L-R)+'" height="'+bh+'" rx="4" fill="var(--line)" opacity=".5"/>';
+  const seg=(a,b,c,op)=>{const s=Math.max(a,from),e=Math.min(b,to);if(e<=s)return '';return '<rect x="'+x((s-from)/D)+'" y="'+yy+'" width="'+Math.max(2,x((e-from)/D)-x((s-from)/D))+'" height="'+bh+'" rx="3" fill="'+c+'" opacity="'+op+'"/>'};
+  for(const s of st)o+=seg(s.from,s.to,'var(--sleep)',.22);
+  for(const f of feeds){o+=seg(f.start,f.end||now,'var(--feed)',1);if(f.end)o+=seg(f.end,f.sleep||f.end,'var(--settle)',1)}}
+ const from=now-D,step=W<520?6:3;let h=new Date(from);h.setMinutes(0,0,0);let t=+h+H;
+ for(;t<now;t+=H){const hr=new Date(t).getHours();if(hr%step)continue;o+='<text x="'+x((t-from)/D)+'" y="'+(Hh-4)+'" text-anchor="middle">'+p2(hr)+':00</text>'}
+ return o;
+});
+function perDay(n){const out=[],ns=nights(),today=dayStart(Date.now());for(let i=n-1;i>=0;i--){const d0=new Date(today);d0.setDate(d0.getDate()-i);const s=+d0,e=+new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1);
+ const fs=feeds.filter(f=>f.start>=s&&f.start<e);const g=intervals().filter(x=>x.t>=s&&x.t<e&&x.v<12*H).map(x=>x.v);
+ out.push({d:d0,n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(fs.filter(f=>f.end).map(f=>f.end-f.start)),gap:avg(g)})}return out}
+const bars=chart('bars',(W,Hh)=>{
+ const ds=perDay(14),L=26,B=22,top=10,mx=Math.max(4,...ds.map(d=>d.n)),bw=(W-L)/ds.length,y=v=>top+(Hh-top-B)*(1-v/mx);let o='';
+ for(let v=0;v<=mx;v+=Math.ceil(mx/4))o+='<line x1="'+L+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="0" y="'+(y(v)+4)+'">'+v+'</text>';
+ ds.forEach((d,i)=>{const x0=L+i*bw+bw*.15,w=bw*.7;o+='<rect x="'+x0+'" y="'+y(d.n)+'" width="'+w+'" height="'+(y(d.night)-y(d.n))+'" rx="3" fill="var(--feed)"/><rect x="'+x0+'" y="'+y(d.night)+'" width="'+w+'" height="'+(y(0)-y(d.night))+'" fill="var(--sleep)"/>';
+  if(W>=520||i%2===ds.length%2)o+='<text x="'+(x0+w/2)+'" y="'+(Hh-5)+'" text-anchor="middle">'+d.d.getDate()+'/'+(d.d.getMonth()+1)+'</text>'});
+ const a7=avg(ds.slice(-8,-1).map(d=>d.n));if(a7)o+='<line x1="'+L+'" x2="'+W+'" y1="'+y(a7)+'" y2="'+y(a7)+'" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.5"/>';
+ return o;
+});
+function line(key,fmt,col){return (W,Hh)=>{const ds=perDay(14),L=30,B=22,top=12,vs=ds.map(d=>d[key]).filter(v=>v!=null);if(!vs.length)return '<text x="0" y="20">Not enough data yet</text>';
+ const mx=Math.max(...vs)*1.15,x=i=>L+(W-L-10)*i/(ds.length-1),y=v=>top+(Hh-top-B)*(1-v/mx);let o='',pts=[];
+ for(let k=0;k<=3;k++){const v=mx*k/3;o+='<line x1="'+L+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="0" y="'+(y(v)+4)+'">'+fmt(v)+'</text>'}
+ ds.forEach((d,i)=>{if(d[key]!=null)pts.push([x(i),y(d[key])]);if(i%(W<520?4:2)===(ds.length-1)%(W<520?4:2))o+='<text x="'+x(i)+'" y="'+(Hh-5)+'" text-anchor="middle">'+d.d.getDate()+'/'+(d.d.getMonth()+1)+'</text>'});
+ o+='<polyline fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+col+'"/>').join('');return o}}
+const lenTr=chart('trLen',line('len',v=>Math.round(v/M),'var(--feed)')),gapTr=chart('trGap',line('gap',v=>(v/H).toFixed(1),'var(--sleep)'));
+function heat(){
+ const today=dayStart(Date.now()),rows=[];let mx=1;
+ for(let i=0;i<7;i++){const d0=new Date(today);d0.setDate(d0.getDate()-i);const cells=new Array(24).fill(0);
+  for(const f of feeds){if(!f.end)continue;for(let t=f.start;t<f.end;t+=M){const tt=new Date(t);if(dayKey(t)===dayKey(+d0))cells[tt.getHours()]++}}
+  cells.forEach(c=>mx=Math.max(mx,c));rows.push({d:d0,cells})}
+ let o='<span></span>'+Array.from({length:24},(_,h)=>'<span class="l" style="text-align:center">'+(h%6?'':h)+'</span>').join('');
+ for(const r of rows){o+='<span class="l">'+(r.d.getDate()+'/'+(r.d.getMonth()+1))+'</span>'+r.cells.map((c,h)=>'<div title="'+p2(h)+':00, '+c+' min" style="background:'+(c?'color-mix(in srgb,var(--feed) '+Math.round(15+85*c/mx)+'%,transparent)':'var(--line)')+'"></div>').join('')}
+ $('hm').innerHTML=o;
+}
+
+/* ---------- log ---------- */
+function drawLog(){
+ const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d}))].sort((a,b)=>b.t-a.t).slice(0,300);
+ if(!items.length){$('logList').innerHTML='<p class="lead">Nothing logged yet. Feeds and diapers appear here, newest first.</p>';return}
+ let o='',cur='';
+ for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+'</div>'}
+  if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(f.end-f.start):'Feeding now')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
+  else{const d=it.d;o+='<div class="row"><span class="t">'+hm(d.t)+'</span><span class="m">'+(d.wet&&d.dirty?'Wet and dirty diaper':d.wet?'Wet diaper':'Dirty diaper')+'</span><button data-xd="'+esc(d.id)+'">Delete</button></div>'}}
+ $('logList').innerHTML=o;
+}
+$('logList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.e)openDlg(feeds.find(f=>f.id===b.dataset.e));
+ if(b.dataset.x){const f=feeds.find(x=>x.id===b.dataset.x);if(!f)return;const r=raw(f);del('feeds',f.id);undoFn=()=>put('feeds',f.id,r);toast('Feed deleted',true)}
+ if(b.dataset.xd){const d=diapers.find(x=>x.id===b.dataset.xd);if(!d)return;del('diapers',d.id);undoFn=()=>put('diapers',d.id,{t:d.t,wet:d.wet,dirty:d.dirty});toast('Diaper deleted',true)}};
+const toIn=t=>{if(!t)return '';const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const fromIn=v=>{if(!v)return null;const t=+new Date(v);return isFinite(t)?t:null};
+let editing=null;
+function openDlg(f){editing=f||null;$('dlgH').textContent=f?'Edit feed':'Add a missed feed';const now=Date.now();
+ $('fS').value=toIn(f?f.start:now-40*M);$('fE').value=toIn(f?f.end:now-20*M);$('fZ').value=toIn(f?f.sleep:now-10*M);$('fErr').textContent='';$('dlg').showModal()}
+$('addFeed').onclick=()=>openDlg(null);$('fCancel').onclick=()=>$('dlg').close();
+$('frm').onsubmit=e=>{e.preventDefault();const s=fromIn($('fS').value),en=fromIn($('fE').value),z=fromIn($('fZ').value);
+ if(!s)return $('fErr').textContent='Add the start time.';if(en&&en<s)return $('fErr').textContent='The end must be after the start.';
+ if(z&&(!en||z<en))return $('fErr').textContent='Back to sleep must be after the feed ended.';
+ const id=editing?editing.id:uid(),before=editing?raw(editing):null;put('feeds',id,{start:s,end:en,sleep:z});
+ undoFn=before?()=>put('feeds',id,before):()=>del('feeds',id);toast(editing?'Feed updated':'Feed added',true);$('dlg').close()};
+$('copyCsv').onclick=async()=>{const iso=t=>t?dayKey(t)+' '+hm(t):'';
+ const csv='type,start,end,back_to_sleep,feed_minutes\n'+feeds.map(f=>['feed',iso(f.start),iso(f.end),iso(f.sleep),f.end?Math.round((f.end-f.start)/M):''].join(',')).join('\n')+'\n'+diapers.map(d=>[d.wet&&d.dirty?'diaper_both':d.wet?'diaper_wet':'diaper_dirty',iso(d.t),'','',''].join(',')).join('\n');
+ try{await navigator.clipboard.writeText(csv);toast('Copied '+feeds.length+' feeds as CSV',false)}catch(e){toast('Copy was blocked by the browser',false)}};
+
+/* ---------- routing ---------- */
+let view='now';
+function route(){view=['now','dashboard','log'].includes(location.hash.slice(1))?location.hash.slice(1):'now';
+ for(const v of ['now','dashboard','log']){$('v-'+v).classList.toggle('hide',v!==view);$('t-'+v).classList.toggle('on',v===view)}
+ if(ready)renderAll()}
+addEventListener('hashchange',route);route();tick();
+setInterval(()=>{if(view==='dashboard'&&ready)drawDash()},60000);
+}
+</script>
+</body>
+</html>
