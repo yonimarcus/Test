@@ -89,7 +89,7 @@ th{font-size:13px;color:var(--mute);font-weight:700}
 dialog{border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:20px;width:min(92vw,400px)}
 dialog::backdrop{background:#0008}
 dialog label{display:block;font-weight:700;font-size:14px;margin-top:10px}
-dialog input{width:100%;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+dialog input,dialog select{width:100%;font:16px Nunito,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--feed)!important;color:#fff;border:0!important}
 .err{color:var(--feed);font-size:14px;min-height:1.2em}
 @media(max-width:520px){.acts button{font-size:21px}.acts{gap:8px}nav a{padding:8px 11px}.mode{padding:0 12px}}
@@ -143,7 +143,7 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
 
 <section id="v-log" class="hide log">
  <h2>Log</h2>
- <div class="tool"><button id="addFeed" disabled>Add a missed feed</button><button id="copyCsv">Copy as CSV</button></div>
+ <div class="tool"><button id="addFeed" disabled>Add a missed feed</button><button id="addMode" disabled>Add day/night switch</button><button id="copyCsv">Copy as CSV</button></div>
  <div id="logList"></div>
 </section>
 </div>
@@ -155,6 +155,13 @@ dialog .tool{justify-content:flex-end;margin-top:16px}.primary{background:var(--
  <label>Back to sleep<input type="datetime-local" id="fZ"></label>
  <p class="err" id="fErr"></p>
  <div class="tool"><button type="button" id="fCancel">Cancel</button><button class="primary" id="fSave">Save</button></div>
+</form></dialog>
+<dialog id="dlgM"><form id="frmM">
+ <h4 id="mH">Day/night switch</h4>
+ <label>Switch<select id="mK"><option value="1">Night starts</option><option value="0">Day starts</option></select></label>
+ <label>Time<input type="datetime-local" id="mT" required></label>
+ <p class="err" id="mErr"></p>
+ <div class="tool"><button type="button" id="mCancel">Cancel</button><button class="primary">Save</button></div>
 </form></dialog>
 <div class="toast hide" id="toast"><span id="toastT"></span></div>
 
@@ -204,7 +211,7 @@ function goLocal(){
  $('conn').textContent='Shared log unavailable here, so feeds are saved on this device only.';
  setReady();
 }
-function setReady(){ready=true;for(const b of ['modeBtn','dWet','dDirty','addFeed'])$(b).disabled=false;rebuild()}
+function setReady(){ready=true;for(const b of ['modeBtn','dWet','dDirty','addFeed','addMode'])$(b).disabled=false;rebuild()}
 (async()=>{
  const slow=setTimeout(()=>{if(!ready)$('conn').textContent='Still connecting to the shared log…'},10000);
  try{db=await window.claude?.use?.('db')}catch(e){db=null}
@@ -232,7 +239,7 @@ function effModes(){ // manual taps, plus automatic Start night at 23:59 and Sta
  const now=Date.now(),bs=[],d0=new Date(now-61*D);d0.setHours(0,0,0,0);
  for(let d=new Date(d0);+d<=now;d.setDate(d.getDate()+1)){bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0),night:false,auto:true});bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59),night:true,auto:true})}
  const ev=[...modes,...bs.filter(b=>b.t<=now)].sort((a,b)=>a.t-b.t||(a.auto?1:-1)),out=[];let night=false;
- for(const e of ev){if(e.auto){if(e.night!==night){out.push(e);night=e.night}}else{out.push(e);night=e.night}}
+ for(const e of ev){if(e.auto){if(e.night!==night&&!modes.some(m=>m.night===e.night&&m.t>e.t&&m.t<e.t+(e.night?6:4)*H)){out.push(e);night=e.night}}else{out.push(e);night=e.night}}
  return out;
 }
 const isNight=()=>{const m=effModes().pop();return !!(m&&m.night)};
@@ -385,11 +392,12 @@ function heat(){
 
 /* ---------- log ---------- */
 function drawLog(){
- const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d})),...wakes.map(w=>({t:w.t,w}))].sort((a,b)=>b.t-a.t).slice(0,300);
+ const items=[...feeds.map(f=>({t:f.start,f})),...diapers.map(d=>({t:d.t,d})),...wakes.map(w=>({t:w.t,w})),...(()=>{const f0=Math.min(...feeds.map(f=>f.start),...diapers.map(d=>d.t),...wakes.map(w=>w.t),...modes.map(m=>m.t));return effModes().filter(m=>!m.auto||m.t>=f0-12*H).map(m=>({t:m.t,m}))})()].sort((a,b)=>b.t-a.t).slice(0,300);
  if(!items.length){$('logList').innerHTML='<p class="lead">Nothing logged yet. Feeds and diapers appear here, newest first.</p>';return}
  let o='',cur='';
  for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+'</div>'}
   if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(f.end-f.start):'Feeding now')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
+  else if(it.m){const m=it.m;o+='<div class="row"><span class="t">'+hm(m.t)+'</span><span class="m"><b>'+(m.night?'Night started':'Day started')+'</b>'+(m.auto?' (automatic)':'')+'</span>'+(m.auto?'<button data-ma="'+m.t+','+(m.night?1:0)+'">Edit</button>':'<button data-me="'+esc(m.id)+'">Edit</button><button data-mx="'+esc(m.id)+'">Delete</button>')+'</div>'}
   else if(it.w){const w=it.w;o+='<div class="row"><span class="t">'+hm(w.t)+(wakeEnd(w,0)?'–'+hm(wakeEnd(w,0)):'')+'</span><span class="m">'+(w.after?'Awake after feed':'Woke, no feed')+(w.sleep?'. Back to sleep after '+durS(w.sleep-w.t):wakeEnd(w,0)?'. Awake '+durS(wakeEnd(w,0)-w.t):'. Awake now')+'</span><button data-xw="'+esc(w.id)+'">Delete</button></div>'}
   else{const d=it.d;o+='<div class="row"><span class="t">'+hm(d.t)+'</span><span class="m">'+(d.wet&&d.dirty?'Wet and dirty diaper':d.wet?'Wet diaper':'Dirty diaper')+'</span><button data-xd="'+esc(d.id)+'">Delete</button></div>'}}
  $('logList').innerHTML=o;
@@ -397,6 +405,9 @@ function drawLog(){
 $('logList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e)openDlg(feeds.find(f=>f.id===b.dataset.e));
  if(b.dataset.x){const f=feeds.find(x=>x.id===b.dataset.x);if(!f)return;const r=raw(f);del('feeds',f.id);undoFn=()=>put('feeds',f.id,r);toast('Feed deleted',true)}
+ if(b.dataset.me){const m=modes.find(x=>x.id===b.dataset.me);if(m)openM(m)}
+ if(b.dataset.ma){const [t,n]=b.dataset.ma.split(',');openM({t:+t,night:n==='1',auto:true})}
+ if(b.dataset.mx){const m=modes.find(x=>x.id===b.dataset.mx);if(!m)return;del('modes',m.id);undoFn=()=>put('modes',m.id,{t:m.t,night:m.night});toast((m.night?'Night':'Day')+' switch deleted',true)}
  if(b.dataset.xw){const w=wakes.find(x=>x.id===b.dataset.xw);if(!w)return;del('wakes',w.id);undoFn=()=>put('wakes',w.id,wDoc(w));toast('Wake-up deleted',true)}
  if(b.dataset.xd){const d=diapers.find(x=>x.id===b.dataset.xd);if(!d)return;del('diapers',d.id);undoFn=()=>put('diapers',d.id,{t:d.t,wet:d.wet,dirty:d.dirty});toast('Diaper deleted',true)}};
 const toIn=t=>{if(!t)return '';const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -404,7 +415,15 @@ const fromIn=v=>{if(!v)return null;const t=+new Date(v);return isFinite(t)?t:nul
 let editing=null;
 function openDlg(f){editing=f||null;$('dlgH').textContent=f?'Edit feed':'Add a missed feed';const now=Date.now();
  $('fS').value=toIn(f?f.start:now-40*M);$('fE').value=toIn(f?f.end:now-20*M);$('fZ').value=toIn(f?f.sleep:now-10*M);$('fErr').textContent='';$('dlg').showModal()}
-$('addFeed').onclick=()=>openDlg(null);$('fCancel').onclick=()=>$('dlg').close();
+$('addFeed').onclick=()=>openDlg(null);
+let editM=null;
+function openM(m){editM=m&&!m.auto?m:null;$('mH').textContent=m?(m.auto?'Change automatic switch':'Edit day/night switch'):'Add day/night switch';
+ $('mK').value=m?(m.night?'1':'0'):(isNight()?'0':'1');$('mT').value=toIn(m?m.t:Date.now());$('mErr').textContent='';$('dlgM').showModal()}
+$('addMode').onclick=()=>openM(null);$('mCancel').onclick=()=>$('dlgM').close();
+$('frmM').onsubmit=e=>{e.preventDefault();const t=fromIn($('mT').value),night=$('mK').value==='1';
+ if(!t)return $('mErr').textContent='Add the time.';if(t>Date.now()+M)return $('mErr').textContent='The time can\'t be in the future.';
+ const id=editM?editM.id:uid(),before=editM?{t:editM.t,night:editM.night}:null;put('modes',id,{t,night});
+ undoFn=before?()=>put('modes',id,before):()=>del('modes',id);toast((night?'Night':'Day')+' starts '+hm(t),true);$('dlgM').close()};$('fCancel').onclick=()=>$('dlg').close();
 $('frm').onsubmit=e=>{e.preventDefault();const s=fromIn($('fS').value),en=fromIn($('fE').value),z=fromIn($('fZ').value);
  if(!s)return $('fErr').textContent='Add the start time.';if(en&&en<s)return $('fErr').textContent='The end must be after the start.';
  if(z&&(!en||z<en))return $('fErr').textContent='Back to sleep must be after the feed ended.';
