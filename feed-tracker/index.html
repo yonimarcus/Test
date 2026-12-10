@@ -49,7 +49,7 @@ nav a.on{background:var(--ink);color:var(--bg)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:620px;margin:0 auto}
 .acts button{min-height:0;font-size:24px;border-radius:20px;font-weight:800;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;padding:14px 8px}
 .acts button small{font-weight:700;font-size:14px;opacity:.85}
-.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}.b-wake{background:var(--wake);grid-column:1/-1;font-size:20px!important;padding:12px 8px!important}
+.b-feed{background:var(--feed)}.b-end{background:var(--settle)}.b-sleep{background:var(--sleep)}.b-wake.b-pause{background:var(--settle)}.b-wake{background:var(--wake);grid-column:1/-1;font-size:20px!important;padding:12px 8px!important}
 html.night .acts button{color:#0e0a14}
 .acts button.next{box-shadow:0 0 0 4px var(--bg),0 0 0 7px currentColor}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
@@ -62,7 +62,7 @@ html.night .acts button{color:#0e0a14}
 .toast button{background:var(--bg);color:var(--ink);padding:0 14px;min-height:36px}
 .hide{display:none!important}
 .urow{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mute);min-height:36px}
-#clk{margin-right:auto;font-size:clamp(28px,8vw,36px);font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+#clk{margin-right:auto;padding-right:6px;font-size:clamp(28px,8vw,36px);font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
 #undoL{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #undoBtn{min-height:34px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;flex:none}
 h2{font-size:clamp(24px,5vw,34px);line-height:1.1;margin:22px 0 4px;text-wrap:balance}
@@ -186,7 +186,7 @@ const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.le
 /* ---------- data ---------- */
 function rebuild(){
  wakes=Object.entries(S.wakes||{}).map(([id,d])=>({id,t:num(d.t),sleep:num(d.sleep),end:num(d.end),after:!!d.after})).filter(w=>w.t).sort((a,b)=>a.t-b.t);
- feeds=Object.entries(S.feeds).map(([id,d])=>({id,start:num(d.start),end:num(d.end),sleep:num(d.sleep)})).filter(f=>f.start).sort((a,b)=>a.start-b.start);
+ feeds=Object.entries(S.feeds).map(([id,d])=>({id,start:num(d.start),end:num(d.end),sleep:num(d.sleep),pauses:Array.isArray(d.pauses)?d.pauses.map(p=>({s:num(p&&p.s),e:num(p&&p.e)})).filter(p=>p.s):[]})).filter(f=>f.start).sort((a,b)=>a.start-b.start);
  diapers=Object.entries(S.diapers).map(([id,d])=>({id,t:num(d.t),wet:!!d.wet,dirty:!!d.dirty})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
  modes=Object.entries(S.modes).map(([id,d])=>({id,t:num(d.t),night:!!d.night})).filter(x=>x.t).sort((a,b)=>a.t-b.t);
  renderAll();
@@ -234,7 +234,11 @@ const lastWake=()=>wakes[wakes.length-1];
 const wakeEnd=(w,now)=>w.sleep||w.end||(feeds.find(f=>f.start>w.t)||{}).start||now; // awake periods end at sleep, the next feed, or now
 const wDoc=w=>({t:w.t,sleep:w.sleep,end:w.end,after:w.after||null});
 const wakeLatest=()=>{const w=lastWake(),f=last();return w&&w.t>(f?f.start:0)?w:null};
-function phase(){const f=last(),w=wakeLatest();if(w)return w.sleep?'asleep':w.end?'none':'awake';if(!f)return 'none';if(!f.end)return 'feeding';if(!f.sleep)return 'settling';return 'asleep'}
+const pausedMs=(f,now)=>{const e0=f.end||now;return f.pauses.reduce((a,p)=>a+Math.max(0,Math.min(p.e||now,e0)-Math.max(p.s,f.start)),0)};
+const flen=(f,now)=>(f.end||now)-f.start-pausedMs(f,now); // feeding time, pauses for burping left out
+const openPause=f=>f&&!f.end&&f.pauses.length&&!f.pauses[f.pauses.length-1].e?f.pauses[f.pauses.length-1]:null;
+const inPause=(f,t)=>f.pauses.some(p=>t>=p.s&&t<(p.e||Infinity));
+function phase(){const f=last(),w=wakeLatest();if(w)return w.sleep?'asleep':w.end?'none':'awake';if(!f)return 'none';if(!f.end)return openPause(f)?'paused':'feeding';if(!f.sleep)return 'settling';return 'asleep'}
 function effModes(){ // manual taps, plus automatic Start night at 23:59 and Start day at 08:00 when nobody tapped
  const now=Date.now(),bs=[],d0=new Date(now-61*D);d0.setHours(0,0,0,0);
  for(let d=new Date(d0);+d<=now;d.setDate(d.getDate()+1)){bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),8,0),night:false,auto:true});bs.push({t:+new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59),night:true,auto:true})}
@@ -255,7 +259,7 @@ function stretches(now){ // sleep runs from Back to sleep until the next feed or
  for(const s of starts){const e=ends.find(x=>x>s);a.push({from:s,to:e??now,open:e==null})}return a}
 function stats(from,to,now){
  const fs=feeds.filter(f=>f.start>=from&&f.start<to),ns=nights();
- const lens=fs.filter(f=>f.end).map(f=>f.end-f.start),sets=fs.filter(f=>f.end&&f.sleep).map(f=>f.sleep-f.end);
+ const lens=fs.filter(f=>f.end).map(f=>flen(f)),sets=fs.filter(f=>f.end&&f.sleep).map(f=>f.sleep-f.end);
  const gaps=intervals().filter(g=>g.t>=from&&g.t<to&&g.v<12*H).map(g=>g.v);
  const st=stretches(now).filter(s=>s.to>from&&s.from<to).map(s=>s.to-s.from);
  const ds=diapers.filter(d=>d.t>=from&&d.t<to),ws=wakes.filter(w=>w.t>=from&&w.t<to&&!w.after),aw=wakes.filter(w=>wakeEnd(w,now)>from&&w.t<to).map(w=>Math.min(wakeEnd(w,now),to)-Math.max(w.t,from));
@@ -275,21 +279,22 @@ function tick(){
  if(!ready)return;
  const f=last(),ph=phase(),disc=$('disc'),w=wakeLatest(),sl=w?w.sleep:f&&f.sleep;
  const P={none:['Ready','–','Tap Start feed when the baby wakes','var(--line)'],
-  feeding:['Feeding',dur(f&&now-f.start),f?'started '+hm(f.start):'','var(--feed)'],
-  settling:['Settling',dur(f&&now-f.end),f?'feed lasted '+durS(f.end-f.start)+'. Burping and back to sleep':'','var(--settle)'],
+  feeding:['Feeding',dur(f&&flen(f,now)),f?'started '+hm(f.start)+(f.pauses.length?', '+f.pauses.length+(f.pauses.length>1?' pauses':' pause'):''):'','var(--feed)'],
+  paused:['Paused · burping',dur(f&&openPause(f)&&now-openPause(f).s),f?'fed '+durS(flen(f,now))+' so far':'','var(--settle)'],
+  settling:['Settling',dur(f&&now-f.end),f?'feed lasted '+durS(flen(f))+'. Burping and back to sleep':'','var(--settle)'],
   awake:['Awake',dur(w&&now-w.t),w?(w.after?'awake since '+hm(w.t)+(f&&f.end?'. Feed ended '+hm(f.end):''):'woke at '+hm(w.t)+', no feed yet'):'','var(--wake)'],
-  asleep:['Asleep',dur(now-sl),w?'since '+hm(sl)+', after a wake with no feed':f?'since '+hm(sl)+'. Last feed '+durS(f.end-f.start):'','var(--sleep)']}[ph];
+  asleep:['Asleep',dur(now-sl),w?'since '+hm(sl)+', after a wake with no feed':f?'since '+hm(sl)+'. Last feed '+durS(flen(f)):'','var(--sleep)']}[ph];
  $('ph').textContent=P[0];$('big').textContent=P[1];$('sub').textContent=P[2];disc.style.setProperty('--c',P[3]);disc.classList.toggle('pulse',ph==='feeding');
- const hint={none:'Tap to start feed',awake:'Tap to start feed',asleep:'Tap to start feed',feeding:'Tap to end feed',settling:'Tap: back to sleep'}[ph];$('hint').textContent=hint;disc.setAttribute('aria-label',hint);disc.disabled=false;
+ const hint={paused:'Tap to resume feed',none:'Tap to start feed',awake:'Tap to start feed',asleep:'Tap to start feed',feeding:'Tap to end feed',settling:'Tap: back to sleep'}[ph];$('hint').textContent=hint;disc.setAttribute('aria-label',hint);disc.disabled=false;
  if(isNight()!==document.documentElement.classList.contains('night'))renderAll();
- $('bStart').disabled=ph==='feeding';$('bEnd').disabled=ph!=='feeding';$('bSleep').disabled=ph!=='settling'&&ph!=='awake';$('bWake').disabled=ph!=='asleep'&&ph!=='none'&&ph!=='settling';$('bWake').textContent=ph==='settling'?'Awake · not going to sleep':'Woke up · no feed';$('bWake').classList.toggle('next',ph==='settling');
+ $('bStart').disabled=ph==='feeding'||ph==='paused';$('bEnd').disabled=ph!=='feeding'&&ph!=='paused';$('bSleep').disabled=ph!=='settling'&&ph!=='awake';$('bWake').disabled=!['asleep','none','settling','feeding','paused'].includes(ph);$('bWake').textContent=ph==='feeding'?'Pause feed · burp':ph==='paused'?'Resume feed':ph==='settling'?'Awake · not going to sleep':'Woke up · no feed';$('bWake').classList.toggle('b-pause',ph==='feeding'||ph==='paused');$('bEnd').classList.toggle('next',ph==='feeding');$('bWake').classList.toggle('next',ph==='settling');
  $('bStart').classList.toggle('next',ph==='asleep'||ph==='none'||ph==='awake');$('bEnd').classList.toggle('next',ph==='feeding');$('bSleep').classList.toggle('next',ph==='settling');
  $('sStart').textContent=ph==='settling'?'next feed (skips sleep)':'';
  $('kGap').textContent=f?dur(now-f.start):'–';$('kGapS').textContent=f?'started at '+hm(f.start):'start to start';
  if(ph==='asleep'){$('kSleepH').textContent='Asleep for';$('kSleep').textContent=dur(now-sl);$('kSleepS').textContent='since '+hm(sl)}
  else{const st=stretches(now).filter(s=>!s.open).pop();$('kSleepH').textContent='Last sleep';$('kSleep').textContent=st?durS(st.to-st.from):'–';$('kSleepS').textContent=st?hm(st.from)+' to '+hm(st.to):'from back to sleep to next feed'}
  const nx=nextEstimate();
- if(nx){$('kNext').textContent=hm(nx);const dd=nx-now;$('kNextS').textContent=ph==='feeding'?'feeding now':dd>0?'in about '+durS(dd):durS(-dd)+' past the usual gap'}
+ if(nx){$('kNext').textContent=hm(nx);const dd=nx-now;$('kNextS').textContent=ph==='feeding'||ph==='paused'?'feeding now':dd>0?'in about '+durS(dd):durS(-dd)+' past the usual gap'}
  const ns=nights(),cur=ns[ns.length-1];
  if(cur){const live=cur.to==null;$('kNightH').textContent=live?'Tonight':'Last night';const inN=t=>t>=cur.from&&t<(cur.to??Infinity),nw=wakes.filter(x=>inN(x.t)&&!x.after).length;$('kNight').textContent=feeds.filter(x=>inN(x.start)).length+' feeds';
   $('kNightS').textContent=(live?'since '+hm(cur.from):hm(cur.from)+' to '+hm(cur.to))+(cur.auto?' (auto)':'')+(nw?'. '+nw+(nw>1?' wakings':' waking')+' without feed':'')}
@@ -314,14 +319,20 @@ function toast(msg,canUndo){ // undoable actions only update the small Undo butt
  if(canUndo){$('undoL').textContent='Last: '+msg;$('undoBtn').disabled=!undoFn;return}
  $('toastT').textContent=msg;$('toast').classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.add('hide'),6000)}
 $('undoBtn').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('undoBtn').disabled=true;$('undoL').textContent='Undone'};
-const raw=f=>({start:f.start,end:f.end,sleep:f.sleep});
+const raw=f=>({start:f.start,end:f.end,sleep:f.sleep,pauses:f.pauses.length?f.pauses.map(p=>p.e?{s:p.s,e:p.e}:{s:p.s}):null});
 function change(f,patch,msg){const before=raw(f);put('feeds',f.id,{...before,...patch});undoFn=()=>put('feeds',f.id,before);toast(msg,true)}
-$('disc').onclick=()=>{const ph=phase();if(ph==='awake')return $('bStart').onclick();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
+$('disc').onclick=()=>{const ph=phase();if(ph==='awake')return $('bStart').onclick();if(ph==='paused')return $('bWake').onclick();(ph==='feeding'?$('bEnd'):ph==='settling'?$('bSleep'):$('bStart')).onclick()};
 $('bStart').onclick=()=>{const id=uid(),t=Date.now(),w=phase()==='awake'?wakeLatest():null;
  if(w){if(w.after)put('wakes',w.id,{...wDoc(w),end:t});else del('wakes',w.id)} // awake time after a feed is kept; a night wake-up turns into this feed
  put('feeds',id,{start:t});undoFn=()=>{del('feeds',id);if(w)put('wakes',w.id,wDoc(w))};toast('Feed started at '+hm(t),true)};
-$('bWake').onclick=()=>{const id=uid(),t=Date.now(),after=phase()==='settling';put('wakes',id,after?{t,after:true}:{t});undoFn=()=>del('wakes',id);toast((after?'Awake from ':'Woke up at ')+hm(t),true)};
-$('bEnd').onclick=()=>{const f=last();if(f&&!f.end)change(f,{end:Date.now()},'Feed ended after '+durS(Date.now()-f.start))};
+$('bWake').onclick=()=>{const ph=phase(),f=last(),t=Date.now();
+ if(ph==='feeding'){change(f,{pauses:[...raw(f).pauses||[],{s:t}]},'Paused at '+hm(t));return}
+ if(ph==='paused'){const ps=raw(f).pauses;ps[ps.length-1]={s:ps[ps.length-1].s,e:t};change(f,{pauses:ps},'Resumed at '+hm(t));return}
+ wakeTap()};
+const wakeTap=()=>{const id=uid(),t=Date.now(),after=phase()==='settling';put('wakes',id,after?{t,after:true}:{t});undoFn=()=>del('wakes',id);toast((after?'Awake from ':'Woke up at ')+hm(t),true)};
+$('bEnd').onclick=()=>{const f=last();if(!f||f.end)return;const op=openPause(f);
+ if(op){const ps=raw(f).pauses.slice(0,-1);change(f,{end:op.s,pauses:ps.length?ps:null},'Feed ended at '+hm(op.s)+' after '+durS(flen({...f,end:op.s,pauses:ps})));return} // ending during a burp: the feed ended when the pause began
+ change(f,{end:Date.now()},'Feed ended after '+durS(flen(f,Date.now())))};
 $('bSleep').onclick=()=>{const w=wakeLatest();if(w&&!w.sleep){const t=Date.now();put('wakes',w.id,{...wDoc(w),sleep:t});undoFn=()=>put('wakes',w.id,wDoc(w));toast('Back to sleep after '+durS(t-w.t)+' awake',true);return}
  const f=last();if(f&&f.end&&!f.sleep)change(f,{sleep:Date.now()},'Back to sleep at '+hm(Date.now()))};
 const addDiaper=(wet,dirty)=>{const id=uid();put('diapers',id,{t:Date.now(),wet,dirty});undoFn=()=>del('diapers',id);toast((wet?'Wet':'Dirty')+' diaper logged',true)};
@@ -358,14 +369,14 @@ const timeline=chart('tl',(W,Hh)=>{
   const seg=(a,b,c,op)=>{const s=Math.max(a,from),e=Math.min(b,to);if(e<=s)return '';return '<rect x="'+x((s-from)/D)+'" y="'+yy+'" width="'+Math.max(2,x((e-from)/D)-x((s-from)/D))+'" height="'+bh+'" rx="3" fill="'+c+'" opacity="'+op+'"/>'};
   for(const s of st)o+=seg(s.from,s.to,'var(--sleep)',.22);
   for(const w of wakes)o+=seg(w.t,wakeEnd(w,now),'var(--wake)',1);
-  for(const f of feeds){o+=seg(f.start,f.end||now,'var(--feed)',1);if(f.end)o+=seg(f.end,f.sleep||f.end,'var(--settle)',1)}}
+  for(const f of feeds){o+=seg(f.start,f.end||now,'var(--feed)',1);for(const p of f.pauses)o+=seg(p.s,p.e||f.end||now,'var(--settle)',.7);if(f.end)o+=seg(f.end,f.sleep||f.end,'var(--settle)',1)}}
  const from=now-D,step=W<520?6:3;let h=new Date(from);h.setMinutes(0,0,0);let t=+h+H;
  for(;t<now;t+=H){const hr=new Date(t).getHours();if(hr%step)continue;o+='<text x="'+x((t-from)/D)+'" y="'+(Hh-4)+'" text-anchor="middle">'+p2(hr)+':00</text>'}
  return o;
 });
 function perDay(n){const out=[],ns=nights(),today=dayStart(Date.now());for(let i=n-1;i>=0;i--){const d0=new Date(today);d0.setDate(d0.getDate()-i);const s=+d0,e=+new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1);
  const fs=feeds.filter(f=>f.start>=s&&f.start<e);const g=intervals().filter(x=>x.t>=s&&x.t<e&&x.v<12*H).map(x=>x.v);
- out.push({d:d0,n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(fs.filter(f=>f.end).map(f=>f.end-f.start)),gap:avg(g)})}return out}
+ out.push({d:d0,n:fs.length,night:fs.filter(f=>inNight(f.start,ns)).length,len:avg(fs.filter(f=>f.end).map(f=>flen(f))),gap:avg(g)})}return out}
 const bars=chart('bars',(W,Hh)=>{
  const ds=perDay(14),L=26,B=22,top=10,mx=Math.max(4,...ds.map(d=>d.n)),bw=(W-L)/ds.length,y=v=>top+(Hh-top-B)*(1-v/mx);let o='';
  for(let v=0;v<=mx;v+=Math.ceil(mx/4))o+='<line x1="'+L+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="0" y="'+(y(v)+4)+'">'+v+'</text>';
@@ -383,7 +394,7 @@ const lenTr=chart('trLen',line('len',v=>Math.round(v/M),'var(--feed)')),gapTr=ch
 function heat(){
  const today=dayStart(Date.now()),rows=[];let mx=1;
  for(let i=0;i<7;i++){const d0=new Date(today);d0.setDate(d0.getDate()-i);const cells=new Array(24).fill(0);
-  for(const f of feeds){if(!f.end)continue;for(let t=f.start;t<f.end;t+=M){const tt=new Date(t);if(dayKey(t)===dayKey(+d0))cells[tt.getHours()]++}}
+  for(const f of feeds){if(!f.end)continue;for(let t=f.start;t<f.end;t+=M){if(inPause(f,t))continue;const tt=new Date(t);if(dayKey(t)===dayKey(+d0))cells[tt.getHours()]++}}
   cells.forEach(c=>mx=Math.max(mx,c));rows.push({d:d0,cells})}
  let o='<span></span>'+Array.from({length:24},(_,h)=>'<span class="l" style="text-align:center">'+(h%6?'':h)+'</span>').join('');
  for(const r of rows){o+='<span class="l">'+(r.d.getDate()+'/'+(r.d.getMonth()+1))+'</span>'+r.cells.map((c,h)=>'<div title="'+p2(h)+':00, '+c+' min" style="background:'+(c?'color-mix(in srgb,var(--feed) '+Math.round(15+85*c/mx)+'%,transparent)':'var(--line)')+'"></div>').join('')}
@@ -396,7 +407,7 @@ function drawLog(){
  if(!items.length){$('logList').innerHTML='<p class="lead">Nothing logged yet. Feeds and diapers appear here, newest first.</p>';return}
  let o='',cur='';
  for(const it of items){const k=dayKey(it.t);if(k!==cur){cur=k;const d=new Date(it.t);o+='<div class="day">'+DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+'</div>'}
-  if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(f.end-f.start):'Feeding now')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
+  if(it.f){const f=it.f;o+='<div class="row"><span class="t">'+hm(f.start)+(f.end?'–'+hm(f.end):'')+'</span><span class="m">'+(f.end?'Feed '+durS(flen(f)):'Feeding now')+(f.pauses.length?' ('+f.pauses.length+(f.pauses.length>1?' burp breaks, ':' burp break, ')+durS(pausedMs(f,Date.now()))+')':'')+(f.sleep?'. Asleep at '+hm(f.sleep)+' (settled in '+durS(f.sleep-f.end)+')':'')+'</span><button data-e="'+esc(f.id)+'">Edit</button><button data-x="'+esc(f.id)+'">Delete</button></div>'}
   else if(it.m){const m=it.m;o+='<div class="row"><span class="t">'+hm(m.t)+'</span><span class="m"><b>'+(m.night?'Night started':'Day started')+'</b>'+(m.auto?' (automatic)':'')+'</span>'+(m.auto?'<button data-ma="'+m.t+','+(m.night?1:0)+'">Edit</button>':'<button data-me="'+esc(m.id)+'">Edit</button><button data-mx="'+esc(m.id)+'">Delete</button>')+'</div>'}
   else if(it.w){const w=it.w;o+='<div class="row"><span class="t">'+hm(w.t)+(wakeEnd(w,0)?'–'+hm(wakeEnd(w,0)):'')+'</span><span class="m">'+(w.after?'Awake after feed':'Woke, no feed')+(w.sleep?'. Back to sleep after '+durS(w.sleep-w.t):wakeEnd(w,0)?'. Awake '+durS(wakeEnd(w,0)-w.t):'. Awake now')+'</span><button data-xw="'+esc(w.id)+'">Delete</button></div>'}
   else{const d=it.d;o+='<div class="row"><span class="t">'+hm(d.t)+'</span><span class="m">'+(d.wet&&d.dirty?'Wet and dirty diaper':d.wet?'Wet diaper':'Dirty diaper')+'</span><button data-xd="'+esc(d.id)+'">Delete</button></div>'}}
@@ -427,10 +438,10 @@ $('frmM').onsubmit=e=>{e.preventDefault();const t=fromIn($('mT').value),night=$(
 $('frm').onsubmit=e=>{e.preventDefault();const s=fromIn($('fS').value),en=fromIn($('fE').value),z=fromIn($('fZ').value);
  if(!s)return $('fErr').textContent='Add the start time.';if(en&&en<s)return $('fErr').textContent='The end must be after the start.';
  if(z&&(!en||z<en))return $('fErr').textContent='Back to sleep must be after the feed ended.';
- const id=editing?editing.id:uid(),before=editing?raw(editing):null;put('feeds',id,{start:s,end:en,sleep:z});
+ const id=editing?editing.id:uid(),before=editing?raw(editing):null;put('feeds',id,{start:s,end:en,sleep:z,pauses:before&&before.pauses});
  undoFn=before?()=>put('feeds',id,before):()=>del('feeds',id);toast(editing?'Feed updated':'Feed added',true);$('dlg').close()};
 $('copyCsv').onclick=async()=>{const iso=t=>t?dayKey(t)+' '+hm(t):'';
- const csv='type,start,end,back_to_sleep,feed_minutes\n'+feeds.map(f=>['feed',iso(f.start),iso(f.end),iso(f.sleep),f.end?Math.round((f.end-f.start)/M):''].join(',')).join('\n')+'\n'+diapers.map(d=>[d.wet&&d.dirty?'diaper_both':d.wet?'diaper_wet':'diaper_dirty',iso(d.t),'','',''].join(',')).join('\n')+'\n'+wakes.map(w=>[w.after?'awake_after_feed':'wake_no_feed',iso(w.t),iso(w.end),iso(w.sleep),''].join(',')).join('\n');
+ const csv='type,start,end,back_to_sleep,feed_minutes\n'+feeds.map(f=>['feed',iso(f.start),iso(f.end),iso(f.sleep),f.end?Math.round(flen(f)/M):''].join(',')).join('\n')+'\n'+diapers.map(d=>[d.wet&&d.dirty?'diaper_both':d.wet?'diaper_wet':'diaper_dirty',iso(d.t),'','',''].join(',')).join('\n')+'\n'+wakes.map(w=>[w.after?'awake_after_feed':'wake_no_feed',iso(w.t),iso(w.end),iso(w.sleep),''].join(',')).join('\n');
  try{await navigator.clipboard.writeText(csv);toast('Copied '+feeds.length+' feeds as CSV',false)}catch(e){toast('Copy was blocked by the browser',false)}};
 
 /* ---------- routing ---------- */
